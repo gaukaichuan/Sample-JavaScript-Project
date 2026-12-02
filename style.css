@@ -1,44 +1,183 @@
+/* General page styling */ 
+
 body { 
-    font-family: Arial, sans-serif;
+    dont-family: Arial, sans-serif;
     background-color: #f2f2f2;
+    margin: 0;
+    padding: 0;
 }
+
+/* Main container */
 
 .container {
     width: 400px;
+    max-width: calc(100% - 40px);
     margin: 100px auto;
     text-align: center;
     background: white;
-    padding: 20px;
+    padding: 25px;
+    border-radius: 10px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
 
 }
+
+/* Page heading */
+
+h1 {
+    color: #333;
+    margin-bottom: 25px;
+}
+
+/* Task input */
 
 input {
-    padding: 10px; 
+    padding: 10px;
     width: 220px;
+    max-width: 100%;
+    box-sizing: border-box;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    outline: none;
 }
 
-button {
-    padding: 10px;
-    background-color: blue;
-    color: white;
-    border: none;
-    padding: 20px;
+input:focus { 
+    border-color: blue;
+}
 
-input { 
-    padding: 10px;
-    width: 220px;
+/* General button styling */
 
-button {
+button { 
     padding: 10px;
-    background-color: blue;
-    color: white;
     border: none;
+    border-radius: 5px;
     cursor: pointer;
+    color: white;
+}
 
+/* Add task button */
+
+#addBtn {
+    background-color: blue;
+    margin-left: 5px;
+}
+
+#addBtn:hover {
+    background-color: darkblue;
+}
+
+/* Task list */
+
+ul { 
+    list-style: none;
+    padding: 0;
+    margin-top: 25px;
 }
 
 li {
-    margin: 10px;
-    cursor: pointer;
-  
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 10px 0;
+    background-color: #f9f9f9;
+    border-radius: 5px;
+    text-align: eft;
 }
+
+/* Completed task */
+
+li.completed span {
+    text-decoration: line-thorugh;
+    color:gray;
+}
+
+/* Complete button */
+
+.complete-btn { 
+    background-color: green;
+
+.complete-btn:hover {
+    background-color: darkgreen;
+}
+
+/* Delete button */
+
+.delete-btn {
+    background-color: red;
+}
+
+.delete-btn:hover {
+    background-color: darkred;
+}
+
+/* Task counter */
+
+#taskSummary { 
+    color: #666;
+    font-size: 14px;
+    margin-top: 20px;
+}
+
+/* Mobile screen */
+
+@media (max-width: 480px) {
+
+    .container { 
+        margin: 30px auto;
+        padding: 15px;
+    }
+
+    #taskForm {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    input { 
+        width: 100%;
+    }
+
+    #addBtn {
+        margin-left: 0;
+    }
+
+    li {
+        flex-wrap: wrap;
+    }
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
