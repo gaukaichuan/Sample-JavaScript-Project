@@ -1,26 +1,31 @@
-# Focus — Employee & Task Management Prototype
+# Focus — Advanced Team Productivity
 
-A responsive browser-based prototype for employee directory management, task assignment, team workload, and collaboration. It runs without a build step: open `index.html` or serve this folder with `python3 -m http.server 8000`.
+A single-page employee productivity, project, and task management prototype.
 
-## Included
+## Features
 
-- Employee records: employee ID, name, email, department, job title, team, role, and employment status; add, edit, remove, and view profiles.
-- Task assignment: employee/team ownership, descriptions, priority, due date, status, recurring cadence, subtasks, comments, and attachment filename labels.
-- Team dashboard: employee totals, open/completed/overdue tasks, per-person workload, and recent activity.
-- Task list and Kanban-style status columns; employees can update their assigned task status in the demo.
-- In-app activity/notification feed for task assignments, updates, comments, completion, and due/overdue tasks.
-- Dark mode, JSON backup export/import, responsive interface, and automatic migration of earlier Focus personal-task records.
+- 5-stage Kanban board with drag-and-drop and status menus
+- Projects with manager, members, dates, budget, status, and progress
+- Task dependencies, subtasks, start/due dates, priorities, recurrence, and attachments (filenames in this browser demo)
+- Calendar and timeline/Gantt-style views
+- Employee availability, workload, performance, on-time completion, and completion metrics
+- Task comments, @mentions (stored as task text; use `@Name` in comments), meeting action items, and audit trail
+- Approval workflow: pending, approved, rejected
+- Task timer, estimated vs actual hours, and CSV reports
+- Global search, notifications, dark mode, saved filters, and JSON/CSV export
 
-## Important security and functionality boundaries
+## Prototype boundaries
 
-This version is a **single-browser prototype**. It stores all records in LocalStorage. The “Viewing as” selector only simulates Admin, Manager, and Employee screens; it is not login or access control, and it cannot securely prevent someone using the browser from seeing/editing stored information. Changes do not sync to other people or devices, and in-app reminders only appear when the app is opened.
+- All records are stored in this browser's LocalStorage.
+- Role switching is a UI demonstration, not authentication or secure authorization.
+- Attachments save filenames only. File contents require upload storage.
+- PDF and Excel/PDF generation, email reminders, real mentions, login, synchronization, and secure permissions require a backend, database, and an identity provider.
+- Browser notifications only work when implemented with a notification service and permission; this prototype stores in-app notifications.
 
-Attachments currently save filenames only; file contents are not uploaded or included in backups. Browser notifications/email/push delivery, real accounts, secure role permissions, shared team data, and multi-device sync require a backend API, database, authentication, and authorization. Do not use this prototype with real sensitive employee data.
-
-## Run locally
+## Run
 
 ```bash
 python3 -m http.server 8000
 ```
 
-Open `http://localhost:8000`. Initial sample employees and tasks are added for trying out the interface. Use **Export data** to save a JSON backup; importing a backup replaces the current local workspace.
+Open `http://localhost:8000`.
