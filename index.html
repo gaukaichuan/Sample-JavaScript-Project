@@ -3,37 +3,42 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  
+    <meta name="theme-color" content="#4f46e5">
     <title>My To-Do List</title>
     <link rel="stylesheet" href="style.css">
-  </head>
+</head>
+<body>
+    <main class="container">
+        <header>
+            <p class="eyebrow">Today</p>
+            <h1>My To-Do List</h1>
+        </header>
 
-  <body>
-
-    <div clas="container">
-      
-        <h1>My To-Do List</h1>
-
-        <form id="taskForm">
-          <input
-            type="text"
-            id="taskInput"
-            placeholder="Enter a task"
-            autocomplete="off"
-          >
-
-          <button type="submit" id="addBtn>
-              Add task 
-          </button>
+        <form id="taskForm" autocomplete="off">
+            <label class="sr-only" for="taskInput">New task</label>
+            <input
+                type="text"
+                id="taskInput"
+                name="task"
+                placeholder="What needs to be done?"
+                maxlength="120"
+                required
+            >
+            <button type="submit" id="addBtn">Add task</button>
         </form>
 
-        <ul id="taskList"></ul>
+        <div class="toolbar">
+            <p id="taskSummary" aria-live="polite">0 tasks remaining</p>
+            <button type="button" id="clearCompletedBtn" class="clear-btn" hidden>
+                Clear completed
+            </button>
+        </div>
 
-        <p id="taskSumary">0 tasks remaining</p>
-            
-    </div>
+        <ul id="taskList" aria-label="Tasks"></ul>
 
-    <script src="script.js"></script>  
-            
+        <p id="emptyState" class="empty-state">No tasks yet. Add one above!</p>
+    </main>
+
+    <script src="script.js"></script>
 </body>
 </html>

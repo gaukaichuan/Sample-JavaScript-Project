@@ -1,121 +1,132 @@
 const taskForm = document.getElementById("taskForm");
 const taskInput = document.getElementById("taskInput");
 const taskList = document.getElementById("taskList");
-const taskSummary = document.getElementByID("taskSummary");
+const taskSummary = document.getElementById("taskSummary");
+const clearCompletedBtn = document.getElementById("clearCompletedBtn");
+const emptyState = document.getElementById("emptyState");
 
-// Add a new task 
-taskForm.addEventListener("submit", function (event) {
+const STORAGE_KEY = "sample-todo-tasks";
+let tasks = loadTasks();
 
+function loadTasks() {
+    try {
+        const savedTasks = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (!Array.isArray(savedTasks)) return [];
+
+        return savedTasks.filter((task) =>
+            task &&
+            typeof task.id === "string" &&
+            typeof task.text === "string" &&
+            typeof task.completed === "boolean"
+        );
+    } catch (_error) {
+        return [];
+    }
+}
+
+function saveTasks() {
+    try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+    } catch (_error) {
+        // The app remains usable when browser storage is unavailable.
+    }
+}
+
+function createTaskElement(task) {
+    const item = document.createElement("li");
+    item.dataset.id = task.id;
+    item.classList.toggle("completed", task.completed);
+
+    const toggleButton = document.createElement("button");
+    toggleButton.type = "button";
+    toggleButton.className = "toggle-btn";
+    toggleButton.textContent = task.completed ? "✓" : "";
+    toggleButton.setAttribute("aria-label", task.completed
+        ? `Mark ${task.text} as incomplete`
+        : `Mark ${task.text} as complete`);
+    toggleButton.setAttribute("aria-pressed", String(task.completed));
+
+    const taskText = document.createElement("span");
+    taskText.className = "task-text";
+    taskText.textContent = task.text;
+
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.className = "delete-btn";
+    deleteButton.textContent = "Delete";
+    deleteButton.setAttribute("aria-label", `Delete ${task.text}`);
+
+    toggleButton.addEventListener("click", () => toggleTask(task.id));
+    deleteButton.addEventListener("click", () => deleteTask(task.id));
+
+    item.append(toggleButton, taskText, deleteButton);
+    return item;
+}
+
+function renderTasks() {
+    taskList.replaceChildren(...tasks.map(createTaskElement));
+
+    const remaining = tasks.filter((task) => !task.completed).length;
+    const completed = tasks.length - remaining;
+
+    taskSummary.textContent = remaining === 1
+        ? "1 task remaining"
+        : `${remaining} tasks remaining`;
+
+    emptyState.hidden = tasks.length !== 0;
+    clearCompletedBtn.hidden = completed === 0;
+}
+
+function addTask(text) {
+    tasks.push({
+        id: globalThis.crypto?.randomUUID
+            ? globalThis.crypto.randomUUID()
+            : `${Date.now()}-${Math.random()}`,
+        text,
+        completed: false
+    });
+    saveTasks();
+    renderTasks();
+}
+
+function toggleTask(id) {
+    tasks = tasks.map((task) => task.id === id
+        ? { ...task, completed: !task.completed }
+        : task);
+    saveTasks();
+    renderTasks();
+}
+
+function deleteTask(id) {
+    tasks = tasks.filter((task) => task.id !== id);
+    saveTasks();
+    renderTasks();
+}
+
+taskForm.addEventListener("submit", (event) => {
     event.preventDefault();
-    
-    const task = taskInput.value.trim():
+    const text = taskInput.value.trim();
 
-    if (task === "") {
-        alert("Please enter a task");
+    if (!text) {
+        taskInput.setCustomValidity("Please enter a task.");
+        taskInput.reportValidity();
         return;
     }
 
-    // Create a new list item 
-    const li = document.createElement("li");
-
-    // Create task text 
-    const taskText = document.createElement("span");
-    taskText.textContent = task;
-
-    // Create complete button 
-    const completeBtn = document.createElement("button");
-    completeBtn.textContent = "Complete";
-    completeBtn.className = "complete-btn";
-
-    // Create delete button
-    const deleteBtn = document.createElement("button");
-    deleteBtn.textContent = "Delete";
-    deleteBtn.className = "delete-btn";
-
-    // Mark task as completed 
-    completeBtn.addEventListener("click", function() {
-
-        li.classList.toggle("completed");
-
-        if (li.classList.contains("completed")) {
-            completeBtn.textContent = "Undo";
-        } else {
-            completeBtn.textContent = "Complete";
-        }
-
-        updateTaskSummary();
-
-    });
-
-    // Delete task 
-    deleteBtn.addEventListener("click", function () {
-
-        li.remove();
-
-        updateTaskSummary();
-
-    });
-
-    // Add elements to the task 
-    li.appendChild(taskText);
-    li.appendChild(completeBtn);
-    li.appendChild(completeBtn);
-
-    //Add task to the list
-    taskList.appendChild(li);
-
-    // Clear input
+    addTask(text);
+    taskInput.setCustomValidity("");
     taskInput.value = "";
-
     taskInput.focus();
-
-    updateTaskSummary();
-
 });
 
-// Update task counter
-function updateTaskSummary() {
+taskInput.addEventListener("input", () => {
+    taskInput.setCustomValidity("");
+});
 
-    const tasks = taskList.querySelectorAll("li");
+clearCompletedBtn.addEventListener("click", () => {
+    tasks = tasks.filter((task) => !task.completed);
+    saveTasks();
+    renderTasks();
+});
 
-    const completedTasks = taskList.querySelectorAll(
-        "li.completed"
-    );
-
-    const remainingTask = 
-        tasks.length - completedTasks.length;
-
-    taskSummary.textCOntent = 
-        remainingTasks + "tasks remaining";
-
-}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-                          
+renderTasks();
