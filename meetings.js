@@ -7,9 +7,8 @@
   function loadState() {
     try {
       const state = JSON.parse(localStorage.getItem(KEY) || "null");
-      if (state && Array.isArray(state.meetings)) return state;
-    } catch (_error) {}
-    return null;
+      return state && Array.isArray(state.meetings) ? state : null;
+    } catch (_error) { return null; }
   }
   function saveState(state) {
     try { localStorage.setItem(KEY, JSON.stringify(state)); return true; }
@@ -26,7 +25,7 @@
   }
   function localToday() {
     const date = new Date();
-    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`;
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
   }
   function meetingTimestamp(meeting) {
     const time = /^\d{2}:\d{2}$/.test(meeting.time || "") ? meeting.time : "09:00";
@@ -57,7 +56,6 @@
     const query = $("#meetingSearch")?.value.trim().toLocaleLowerCase() || "";
     const filter = $("#meetingFilter")?.value || "upcoming";
     const today = localToday();
-
     const visible = all.filter(meeting => {
       const haystack = `${meeting.title || ""} ${meeting.notes || ""} ${meeting.location || ""} ${(meeting.attendees || []).join(" ")}`.toLocaleLowerCase();
       if (query && !haystack.includes(query)) return false;
@@ -66,35 +64,25 @@
       return true;
     }).sort((a, b) => meetingTimestamp(a) - meetingTimestamp(b));
 
-    const todayCount = all.filter(meeting => meeting.date === today).length;
-    const upcomingCount = all.filter(meeting => meeting.date >= today).length;
     const summary = $("#meetingSummary");
     if (summary) {
-      summary.innerHTML = `<article><span class="meeting-stat-icon">◷</span><div><b>${all.length}</b><small>Total meetings</small></div></article><article><span class="meeting-stat-icon today">●</span><div><b>${todayCount}</b><small>Today</small></div></article><article><span class="meeting-stat-icon upcoming">↗</span><div><b>${upcomingCount}</b><small>Upcoming</small></div></article>`;
+      summary.innerHTML = `<article><span class="meeting-stat-icon">◷</span><div><b>${all.length}</b><small>Total meetings</small></div></article><article><span class="meeting-stat-icon today">●</span><div><b>${all.filter(meeting => meeting.date === today).length}</b><small>Today</small></div></article><article><span class="meeting-stat-icon upcoming">↗</span><div><b>${all.filter(meeting => meeting.date >= today).length}</b><small>Upcoming</small></div></article>`;
     }
 
     holder.replaceChildren();
     if (!visible.length) {
-      const empty = document.createElement("div");
-      empty.className = "meeting-empty";
+      const empty = document.createElement("div"); empty.className = "meeting-empty";
       empty.innerHTML = `<span>◫</span><h2>${query ? "No matching meetings" : filter === "past" ? "No past meetings" : "Your calendar is clear"}</h2><p>${query ? "Try a different search." : "Schedule a meeting to add it to your team calendar."}</p>`;
-      holder.append(empty);
-      return;
+      holder.append(empty); return;
     }
 
     visible.forEach(meeting => {
-      const card = document.createElement("article");
-      card.className = "meeting-card";
+      const card = document.createElement("article"); card.className = "meeting-card";
       const date = new Date(`${meeting.date}T00:00:00`);
-      const day = Number.isNaN(date.getTime()) ? "—" : date.getDate();
-      const month = Number.isNaN(date.getTime()) ? "" : new Intl.DateTimeFormat(undefined, { month:"short" }).format(date);
       const actions = Array.isArray(meeting.actions) ? meeting.actions : [];
-      const done = actions.filter(action => action.done).length;
       const attendees = Array.isArray(meeting.attendees) ? meeting.attendees : [];
       const stateLabel = meeting.date === today ? "TODAY" : meeting.date < today ? "PAST MEETING" : "SCHEDULED";
-
-      card.innerHTML = `<div class="meeting-date-block"><b>${escapeHtml(day)}</b><span>${escapeHtml(month)}</span></div><div class="meeting-card-body"><div class="meeting-card-top"><div><span class="meeting-kicker">${stateLabel}</span><h2>${escapeHtml(meeting.title || "Untitled meeting")}</h2></div><div class="meeting-actions-menu"><button class="icon-btn edit-meeting" type="button" aria-label="Edit meeting">✎</button><button class="icon-btn delete-meeting" type="button" aria-label="Delete meeting">×</button></div></div><div class="meeting-details"><span>◷ ${escapeHtml(formatTime(meeting))} · ${Number(meeting.duration || 60)} min</span>${meeting.location ? `<span>⌖ ${escapeHtml(meeting.location)}</span>` : ""}</div>${meeting.notes ? `<p class="meeting-notes">${escapeHtml(meeting.notes)}</p>` : ""}${attendees.length ? `<div class="meeting-attendees"><b>Attendees</b>${attendees.map(name => `<span>${escapeHtml(name)}</span>`).join("")}</div>` : ""}<details class="meeting-followups"><summary>Action items <span>${done}/${actions.length} complete</span></summary><div class="meeting-action-list">${actions.length ? actions.map((action, index) => `<label><input type="checkbox" data-action-index="${index}" ${action.done ? "checked" : ""}><span>${escapeHtml(action.text)}</span></label>`).join("") : "<small>No follow-up actions yet.</small>"}</div></details><button class="meeting-calendar-link" type="button">View in calendar →</button></div>`;
-
+      card.innerHTML = `<div class="meeting-date-block"><b>${escapeHtml(Number.isNaN(date.getTime()) ? "—" : date.getDate())}</b><span>${escapeHtml(Number.isNaN(date.getTime()) ? "" : new Intl.DateTimeFormat(undefined, { month:"short" }).format(date))}</span></div><div class="meeting-card-body"><div class="meeting-card-top"><div><span class="meeting-kicker">${stateLabel}</span><h2>${escapeHtml(meeting.title || "Untitled meeting")}</h2></div><div class="meeting-actions-menu"><button class="icon-btn edit-meeting" type="button" aria-label="Edit meeting">✎</button><button class="icon-btn delete-meeting" type="button" aria-label="Delete meeting">×</button></div></div><div class="meeting-details"><span>◷ ${escapeHtml(formatTime(meeting))} · ${Number(meeting.duration || 60)} min</span>${meeting.location ? `<span>⌖ ${escapeHtml(meeting.location)}</span>` : ""}</div>${meeting.notes ? `<p class="meeting-notes">${escapeHtml(meeting.notes)}</p>` : ""}${attendees.length ? `<div class="meeting-attendees"><b>Attendees</b>${attendees.map(name => `<span>${escapeHtml(name)}</span>`).join("")}</div>` : ""}<details class="meeting-followups"><summary>Action items <span>${actions.filter(action => action.done).length}/${actions.length} complete</span></summary><div class="meeting-action-list">${actions.length ? actions.map((action, index) => `<label><input type="checkbox" data-action-index="${index}" ${action.done ? "checked" : ""}><span>${escapeHtml(action.text)}</span></label>`).join("") : "<small>No follow-up actions yet.</small>"}</div></details><button class="meeting-calendar-link" type="button">View in calendar →</button></div>`;
       card.querySelector(".edit-meeting").addEventListener("click", () => openMeeting(meeting.id));
       card.querySelector(".delete-meeting").addEventListener("click", () => deleteMeeting(meeting.id));
       card.querySelectorAll("[data-action-index]").forEach(input => input.addEventListener("change", () => toggleAction(meeting.id, Number(input.dataset.actionIndex), input.checked)));
@@ -124,31 +112,21 @@
     $("#meetingDialogTitle").textContent = meeting ? "Edit meeting" : "Schedule a meeting";
     $("#saveMeetingBtn").textContent = meeting ? "Save changes" : "Save meeting";
     if (meeting) {
-      $("#meetingTitle").value = meeting.title || "";
-      $("#meetingDate").value = meeting.date || "";
-      $("#meetingTime").value = meeting.time || "";
-      $("#meetingDuration").value = String(meeting.duration || 60);
-      $("#meetingLocation").value = meeting.location || "";
-      $("#meetingAttendees").value = (meeting.attendees || []).join(", ");
-      $("#meetingNotes").value = meeting.notes || "";
-      $("#meetingActions").value = (meeting.actions || []).map(action => action.text).join("\n");
+      $("#meetingTitle").value = meeting.title || ""; $("#meetingDate").value = meeting.date || "";
+      $("#meetingTime").value = meeting.time || ""; $("#meetingDuration").value = String(meeting.duration || 60);
+      $("#meetingLocation").value = meeting.location || ""; $("#meetingAttendees").value = (meeting.attendees || []).join(", ");
+      $("#meetingNotes").value = meeting.notes || ""; $("#meetingActions").value = (meeting.actions || []).map(action => action.text).join("\n");
     } else {
-      $("#meetingDate").value = localToday();
-      $("#meetingTime").value = "09:00";
-      $("#meetingDuration").value = "60";
+      $("#meetingDate").value = localToday(); $("#meetingTime").value = "09:00"; $("#meetingDuration").value = "60";
     }
     $("#meetingDialog").showModal();
   }
-
   function submitMeeting(event) {
-    event.preventDefault();
-    event.stopImmediatePropagation();
+    event.preventDefault(); event.stopImmediatePropagation();
     const state = loadState(); if (!state) { showToast("Meeting storage is unavailable."); return; }
     state.meetings = Array.isArray(state.meetings) ? state.meetings : [];
-    const id = $("#meetingId")?.value || "";
-    const old = state.meetings.find(meeting => meeting.id === id);
-    const actionTexts = $("#meetingActions").value.split("\n").map(text => text.trim()).filter(Boolean);
-    const actions = actionTexts.map(text => {
+    const id = $("#meetingId")?.value || "", old = state.meetings.find(meeting => meeting.id === id);
+    const actions = $("#meetingActions").value.split("\n").map(text => text.trim()).filter(Boolean).map(text => {
       const existing = old?.actions?.find(action => action.text === text);
       return { id: existing?.id || uid(), text, done: existing?.done || false };
     });
@@ -157,33 +135,23 @@
       time: $("#meetingTime").value, duration: Number($("#meetingDuration")?.value || 60),
       location: $("#meetingLocation")?.value.trim() || "",
       attendees: $("#meetingAttendees")?.value.split(",").map(name => name.trim()).filter(Boolean) || [],
-      notes: $("#meetingNotes").value.trim(), actions,
-      createdAt: old?.createdAt || new Date().toISOString(), updatedAt: new Date().toISOString()
+      notes: $("#meetingNotes").value.trim(), actions, createdAt: old?.createdAt || new Date().toISOString(), updatedAt: new Date().toISOString()
     };
     if (!meeting.title || !meeting.date) { showToast("Add a meeting title and date."); return; }
-    if (old) state.meetings = state.meetings.map(item => item.id === id ? meeting : item);
-    else state.meetings.unshift(meeting);
-    state.activities = Array.isArray(state.activities) ? state.activities : [];
-    state.notifications = Array.isArray(state.notifications) ? state.notifications : [];
-    const message = `${old ? "Updated" : "Scheduled"} meeting “${meeting.title}” for ${formatDay(meeting.date)}.`;
-    const entry = { id: uid(), message, at: new Date().toISOString() };
-    state.activities.unshift(entry); state.activities = state.activities.slice(0, 100);
-    state.notifications.unshift({ ...entry, read:false }); state.notifications = state.notifications.slice(0, 100);
+    if (old) state.meetings = state.meetings.map(item => item.id === id ? meeting : item); else state.meetings.unshift(meeting);
+    state.activities = Array.isArray(state.activities) ? state.activities : []; state.notifications = Array.isArray(state.notifications) ? state.notifications : [];
+    const entry = { id:uid(), message:`${old ? "Updated" : "Scheduled"} meeting “${meeting.title}” for ${formatDay(meeting.date)}.`, at:new Date().toISOString() };
+    state.activities.unshift(entry); state.activities = state.activities.slice(0,100); state.notifications.unshift({ ...entry, read:false }); state.notifications = state.notifications.slice(0,100);
     if (!saveState(state)) return;
-    $("#meetingDialog").close();
-    renderMeetings();
-    renderCalendarMeetings();
-    showToast(old ? "Meeting updated" : "Meeting scheduled");
+    $("#meetingDialog").close(); renderMeetings(); renderCalendarMeetings(); showToast(old ? "Meeting updated" : "Meeting scheduled");
   }
-
   function toggleAction(meetingId, actionIndex, checked) {
-    const state = loadState(); const meeting = state?.meetings.find(item => item.id === meetingId);
+    const state = loadState(), meeting = state?.meetings.find(item => item.id === meetingId);
     if (!meeting?.actions?.[actionIndex]) return;
-    meeting.actions[actionIndex].done = checked;
-    saveState(state); renderMeetings();
+    meeting.actions[actionIndex].done = checked; saveState(state); renderMeetings();
   }
   function deleteMeeting(id) {
-    const state = loadState(); const meeting = state?.meetings.find(item => item.id === id);
+    const state = loadState(), meeting = state?.meetings.find(item => item.id === id);
     if (!meeting || !confirm(`Delete “${meeting.title}”?`)) return;
     state.meetings = state.meetings.filter(item => item.id !== id);
     state.activities = Array.isArray(state.activities) ? state.activities : [];
@@ -192,75 +160,69 @@
     renderMeetings(); renderCalendarMeetings(); showToast("Meeting deleted");
   }
 
-  function openCalendar(dateString) {
-    const nav = document.querySelector('[data-view="calendar"]'); nav?.click();
-    const stateDate = new Date(`${dateString}T00:00:00`); if (Number.isNaN(stateDate.getTime())) return;
-    const target = new Intl.DateTimeFormat(undefined, { month:"long", year:"numeric" }).format(stateDate);
-    const title = $("#calendarTitle")?.textContent;
-    if (title && title !== target) {
-      const parts = title.match(/(.+) (\d{4})$/);
-      if (parts) {
-        const current = new Date(`${parts[1]} 1, ${parts[2]}`);
-        const delta = (stateDate.getFullYear() - current.getFullYear()) * 12 + stateDate.getMonth() - current.getMonth();
-        const button = delta < 0 ? $("#prevMonth") : $("#nextMonth");
-        for (let i = 0; i < Math.abs(delta) && i < 24; i++) button?.click();
+  function monthFromTitle(title) {
+    const value = String(title || "").trim();
+    for (let year = 1900; year <= 2200; year++) {
+      if (!value.includes(String(year))) continue;
+      for (let month = 0; month < 12; month++) {
+        const name = new Intl.DateTimeFormat(undefined, { month:"long" }).format(new Date(year, month, 1));
+        if (value.includes(name)) return new Date(year, month, 1);
       }
     }
-    setTimeout(() => {
-      renderCalendarMeetings();
-      document.querySelector(`[data-meeting-date="${dateString}"]`)?.scrollIntoView({ behavior:"smooth", block:"center" });
-    }, 50);
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? null : new Date(parsed.getFullYear(), parsed.getMonth(), 1);
   }
-
   function renderCalendarMeetings() {
     const grid = $("#calendarGrid"), title = $("#calendarTitle");
-    if (!grid || !title || !grid.children.length) return;
+    if (!grid || !title || grid.children.length < 49) return;
     grid.querySelectorAll(".calendar-meeting-event").forEach(element => element.remove());
-
-    let displayedMonth;
-    const match = title.textContent.match(/(.+) (\d{4})$/);
-    if (match) displayedMonth = new Date(`${match[1]} 1, ${match[2]}`);
-    else displayedMonth = new Date(title.textContent);
-    if (Number.isNaN(displayedMonth.getTime())) return;
-
+    const displayedMonth = monthFromTitle(title.textContent); if (!displayedMonth) return;
     const first = new Date(displayedMonth.getFullYear(), displayedMonth.getMonth(), 1);
-    const start = new Date(first); start.setDate(1 - first.getDay());
+    const gridStart = new Date(first); gridStart.setDate(1 - first.getDay());
     meetings().forEach(meeting => {
       if (!meeting.date) return;
       const date = new Date(`${meeting.date}T00:00:00`);
-      if (date.getMonth() !== displayedMonth.getMonth() || date.getFullYear() !== displayedMonth.getFullYear()) return;
-      const offset = Math.round((date - start) / 86400000);
-      const cell = grid.children[7 + offset]; if (!cell) return;
+      if (Number.isNaN(date.getTime()) || date.getMonth() !== displayedMonth.getMonth() || date.getFullYear() !== displayedMonth.getFullYear()) return;
+      const index = Math.round((date - gridStart) / 86400000);
+      const cell = grid.children[7 + index]; if (!cell) return;
       cell.dataset.meetingDate = meeting.date;
-      const item = document.createElement("button");
-      item.type = "button"; item.className = "calendar-meeting-event";
-      item.title = `${meeting.title}${meeting.time ? ` · ${formatTime(meeting)}` : ""}${meeting.location ? ` · ${meeting.location}` : ""}`;
-      item.textContent = `${meeting.time ? `${formatTime(meeting)} ` : ""}${meeting.title || "Meeting"}`;
-      item.addEventListener("click", () => openMeeting(meeting.id));
-      cell.append(item);
+      const event = document.createElement("button"); event.type = "button"; event.className = "calendar-meeting-event";
+      event.title = `${meeting.title || "Meeting"}${meeting.time ? ` · ${formatTime(meeting)}` : ""}${meeting.location ? ` · ${meeting.location}` : ""}`;
+      event.textContent = `${meeting.time ? `${formatTime(meeting)} ` : ""}${meeting.title || "Meeting"}`;
+      event.addEventListener("click", () => openMeeting(meeting.id)); cell.append(event);
     });
   }
-
+  function openCalendar(dateString) {
+    const date = new Date(`${dateString}T00:00:00`); if (Number.isNaN(date.getTime())) return;
+    $("[data-view='calendar']")?.click();
+    const target = new Date(date.getFullYear(), date.getMonth(), 1);
+    setTimeout(() => {
+      const titleMonth = monthFromTitle($("#calendarTitle")?.textContent);
+      if (titleMonth) {
+        const delta = (target.getFullYear() - titleMonth.getFullYear()) * 12 + target.getMonth() - titleMonth.getMonth();
+        const button = delta < 0 ? $("#prevMonth") : $("#nextMonth");
+        for (let i = 0; i < Math.min(Math.abs(delta), 24); i++) button?.click();
+      }
+      setTimeout(() => {
+        renderCalendarMeetings();
+        document.querySelector(`[data-meeting-date="${dateString}"]`)?.scrollIntoView({ behavior:"smooth", block:"center" });
+      }, 30);
+    }, 0);
+  }
+  function refreshCalendarAfterAppRender() {
+    const calendarNav = $("[data-view='calendar']");
+    calendarNav?.addEventListener("click", () => setTimeout(renderCalendarMeetings, 0));
+    $("#prevMonth")?.addEventListener("click", () => setTimeout(renderCalendarMeetings, 0));
+    $("#nextMonth")?.addEventListener("click", () => setTimeout(renderCalendarMeetings, 0));
+    renderCalendarMeetings();
+  }
   function init() {
     ensureFormFields();
-    const form = $("#meetingForm");
-    form?.addEventListener("submit", submitMeeting, true);
+    $("#meetingForm")?.addEventListener("submit", submitMeeting, true);
     $("#addMeetingBtn")?.addEventListener("click", () => openMeeting());
     $("#meetingSearch")?.addEventListener("input", renderMeetings);
     $("#meetingFilter")?.addEventListener("change", renderMeetings);
-
-    const main = $("main");
-    if (main) {
-      let refreshTimer;
-      new MutationObserver(() => {
-        clearTimeout(refreshTimer);
-        refreshTimer = setTimeout(() => {
-          if ($("#view-meetings")?.classList.contains("active")) renderMeetings();
-          if ($("#view-calendar")?.classList.contains("active")) renderCalendarMeetings();
-        }, 20);
-      }).observe(main, { childList:true, subtree:true });
-    }
-
+    refreshCalendarAfterAppRender();
     $("#meetingFilter") && renderMeetings();
   }
   init();
