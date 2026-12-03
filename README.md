@@ -1,21 +1,29 @@
-# Sample-JavaScript-Project
+# Focus — Personal Productivity
 
-A simple, responsive to-do list built with HTML, CSS, and JavaScript.
+A responsive personal task manager built with vanilla HTML, CSS, and JavaScript. Tasks stay in the current browser using LocalStorage; no account or backend is required.
 
 ## Features
 
-- Add, complete, and delete tasks
-- Clear all completed tasks
-- Remaining-task counter
-- Tasks saved in browser local storage
-- Responsive and keyboard-accessible interface
+- Add and edit task title, notes, category, priority, and due date
+- Mark complete, delete, and undo the most recent deletion
+- Dashboard totals, overdue count, completion percentage, and progress bar
+- Dashboard, all tasks, today, upcoming, completed, and category views
+- Search plus status, priority, and due-date filters
+- Automatic overdue highlighting and Today/Tomorrow date labels
+- Dark mode preference saved locally
+- Export and import task data as JSON
+- Responsive layout and accessible labels/keyboard controls
 
 ## Run locally
 
-Open `index.html` in a browser, or serve the directory with any static server.
+Open `index.html` directly or run a static web server:
 
 ```bash
 python3 -m http.server 8000
 ```
 
 Then visit `http://localhost:8000`.
+
+## Data and privacy
+
+Task data is stored in this browser's LocalStorage. It is not synced across browsers or devices. Use Export to make a JSON backup before clearing browser data. Import adds tasks from a JSON array to the current list.

@@ -2,45 +2,94 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <meta http-equiv="Pragma" content="no-cache">
-    <meta http-equiv="Expires" content="0">
-    <meta name="theme-color" content="#4f46e5">
-    <title>My To-Do List</title>
-    <link rel="stylesheet" href="style.css?v=2">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f7fb">
+    <title>Focus — Personal Productivity</title>
+    <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
-    <main class="container">
-        <header>
-            <p class="eyebrow">Today</p>
-            <h1>My To-Do List</h1>
-        </header>
+    <div class="app-shell">
+        <aside class="sidebar" aria-label="Main navigation">
+            <a class="brand" href="#dashboard" aria-label="Focus dashboard">
+                <span class="brand-mark">F</span><span>focus<span class="brand-period">.</span></span>
+            </a>
+            <p class="nav-label">WORKSPACE</p>
+            <nav class="main-nav">
+                <button class="nav-item active" type="button" data-view="dashboard"><span class="nav-icon">▦</span>Dashboard</button>
+                <button class="nav-item" type="button" data-view="all"><span class="nav-icon">☷</span>My tasks<span class="nav-count" id="allCount">0</span></button>
+                <button class="nav-item" type="button" data-view="today"><span class="nav-icon">◷</span>Today<span class="nav-count" id="todayCount">0</span></button>
+                <button class="nav-item" type="button" data-view="upcoming"><span class="nav-icon">▣</span>Upcoming</button>
+                <button class="nav-item" type="button" data-view="completed"><span class="nav-icon">✓</span>Completed</button>
+            </nav>
+            <p class="nav-label category-label">CATEGORIES</p>
+            <nav id="categoryNav" class="category-nav" aria-label="Task categories"></nav>
+            <div class="sidebar-bottom">
+                <button id="themeToggle" class="nav-item" type="button"><span class="nav-icon">◐</span><span id="themeLabel">Dark mode</span></button>
+                <p class="sidebar-foot">Make space for what matters.</p>
+            </div>
+        </aside>
 
-        <form id="taskForm" autocomplete="off">
-            <label class="sr-only" for="taskInput">New task</label>
-            <input
-                type="text"
-                id="taskInput"
-                name="task"
-                placeholder="What needs to be done?"
-                maxlength="120"
-                required
-            >
-            <button type="submit" id="addBtn">Add task</button>
+        <main class="main-content">
+            <header class="topbar">
+                <div class="breadcrumb">Workspace <span>/</span> <strong id="breadcrumbCurrent">Dashboard</strong></div>
+                <div class="top-actions">
+                    <button class="button button-quiet" id="exportBtn" type="button" title="Export tasks as JSON">Export</button>
+                    <button class="button button-quiet" id="importBtn" type="button" title="Import tasks from JSON">Import</button>
+                    <input id="importFile" type="file" accept="application/json,.json" hidden>
+                    <button class="avatar" type="button" aria-label="Personal workspace">Y</button>
+                </div>
+            </header>
+
+            <section class="page-heading">
+                <div><p class="date-kicker" id="dateHeading"></p><h1 id="pageTitle">Good day. <span>Make it count.</span></h1><p class="page-subtitle" id="pageSubtitle">A clear view of your time, energy, and priorities.</p></div>
+                <button class="button button-primary" id="focusAddBtn" type="button"><span>＋</span> New task</button>
+            </section>
+
+            <section class="stats-grid" aria-label="Productivity overview">
+                <article class="stat-card"><span class="stat-icon indigo">☷</span><p>Total tasks</p><strong id="statTotal">0</strong><small>Across your workspace</small></article>
+                <article class="stat-card"><span class="stat-icon green">✓</span><p>Completed</p><strong id="statCompleted">0</strong><small>One step at a time</small></article>
+                <article class="stat-card"><span class="stat-icon amber">◷</span><p>In progress</p><strong id="statPending">0</strong><small>Ready when you are</small></article>
+                <article class="stat-card"><span class="stat-icon rose">!</span><p>Overdue</p><strong id="statOverdue">0</strong><small>Bring back into focus</small></article>
+            </section>
+
+            <section class="progress-card" aria-label="Completion progress">
+                <div class="progress-copy"><div><strong>Your progress</strong><p id="progressText">A fresh start. Add a task to get going.</p></div><strong class="progress-percent" id="progressPercent">0%</strong></div>
+                <div class="progress-track"><span id="progressBar"></span></div>
+            </section>
+
+            <section class="tasks-panel" id="tasksPanel">
+                <div class="section-heading"><div><h2 id="listTitle">Your tasks</h2><p id="listDescription">Stay focused on what matters today.</p></div><span class="task-total" id="visibleCount">0 tasks</span></div>
+                <div class="filters-row">
+                    <label class="search-box"><span>⌕</span><input id="searchInput" type="search" placeholder="Search tasks..." aria-label="Search tasks"></label>
+                    <label class="select-wrap"><span class="sr-only">Filter by status</span><select id="statusFilter"><option value="all">Any status</option><option value="pending">Pending</option><option value="completed">Completed</option></select></label>
+                    <label class="select-wrap"><span class="sr-only">Filter by priority</span><select id="priorityFilter"><option value="all">Any priority</option><option value="high">High priority</option><option value="medium">Medium priority</option><option value="low">Low priority</option></select></label>
+                    <label class="select-wrap"><span class="sr-only">Filter by due date</span><select id="dueFilter"><option value="all">Any due date</option><option value="today">Due today</option><option value="upcoming">Upcoming</option><option value="overdue">Overdue</option><option value="no-date">No due date</option></select></label>
+                </div>
+                <div id="taskList" class="task-list" aria-live="polite"></div>
+                <div id="emptyState" class="empty-state" hidden><span class="empty-icon">✦</span><strong>Nothing on your plate</strong><p>Try changing your filters or add a new task.</p><button class="button button-primary" id="emptyAddBtn" type="button">Create a task</button></div>
+            </section>
+            <footer class="page-footer">Your tasks are saved privately in this browser.</footer>
+        </main>
+    </div>
+
+    <dialog id="taskDialog" class="task-dialog">
+        <form id="taskForm" method="dialog">
+            <div class="dialog-heading"><div><p class="date-kicker">MAKE A PLAN</p><h2 id="dialogTitle">Create a task</h2></div><button class="icon-button" id="closeDialogBtn" type="button" aria-label="Close">×</button></div>
+            <label class="field-label" for="taskInput">Task name</label>
+            <input id="taskInput" name="title" type="text" maxlength="120" placeholder="What needs to get done?" required>
+            <label class="field-label" for="taskDescription">Notes <span>Optional</span></label>
+            <textarea id="taskDescription" name="description" rows="3" maxlength="500" placeholder="Add details or a little context..."></textarea>
+            <div class="form-grid">
+                <div><label class="field-label" for="taskPriority">Priority</label><select id="taskPriority" name="priority"><option value="medium">Medium</option><option value="high">High</option><option value="low">Low</option></select></div>
+                <div><label class="field-label" for="taskCategory">Category</label><select id="taskCategory" name="category"><option>Work</option><option>Personal</option><option>Study</option><option>Projects</option><option>Others</option></select></div>
+                <div class="full-field"><label class="field-label" for="taskDueDate">Due date <span>Optional</span></label><input id="taskDueDate" name="dueDate" type="date"></div>
+            </div>
+            <p class="form-error" id="formError" role="alert" hidden></p>
+            <div class="dialog-actions"><button class="button button-quiet" id="cancelTaskBtn" type="button">Cancel</button><button class="button button-primary" type="submit" id="saveTaskBtn">Add task</button></div>
         </form>
+    </dialog>
 
-        <div class="toolbar">
-            <p id="taskSummary" aria-live="polite">0 tasks remaining</p>
-            <button type="button" id="clearCompletedBtn" class="clear-btn" hidden>
-                Clear completed
-            </button>
-        </div>
-
-        <ul id="taskList" aria-label="Tasks"></ul>
-        <p id="emptyState" class="empty-state">No tasks yet. Add one above!</p>
-    </main>
-
-    <script src="script.js?v=2"></script>
+    <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastMessage"></span><button id="undoDeleteBtn" type="button" hidden>Undo</button></div>
+    <script src="script.js?v=3"></script>
 </body>
 </html>
