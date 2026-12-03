@@ -1,353 +1,136 @@
 (() => {
-    "use strict";
+  "use strict";
+  const KEY = "focus-team-management-v1";
+  const THEME_KEY = "focus-productivity-theme-v1";
+  const CATEGORIES = ["Work", "Personal", "Study", "Projects", "Others"];
+  const STATUSES = ["pending", "in-progress", "completed"];
+  const PRIORITIES = ["high", "medium", "low"];
+  const $ = (selector) => document.querySelector(selector);
+  const uid = () => globalThis.crypto?.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  const safeLoad = () => { try { const data = JSON.parse(localStorage.getItem(KEY)); if (data && Array.isArray(data.employees) && Array.isArray(data.tasks)) return data; } catch (_) {} return migratePersonalTasks(); };
+  function migratePersonalTasks() {
+    let old = [];
+    try { old = JSON.parse(localStorage.getItem("focus-productivity-tasks-v1") || "[]"); } catch (_) {}
+    return { employees: [], tasks: Array.isArray(old) ? old.filter(t => t && typeof t.text === "string").map(t => ({ id: uid(), title: t.text, description: t.description || "", assignedTo: "", team: "", priority: PRIORITIES.includes(t.priority) ? t.priority : "medium", status: t.completed ? "completed" : "pending", dueDate: t.dueDate || "", recurrence: "none", subtasks: [], attachments: [], comments: [], createdAt: t.createdAt || new Date().toISOString(), updatedAt: new Date().toISOString() })) : [], activities: [], notifications: [], theme: "light", activeUserId: "" };
+  }
+  let state = safeLoad();
+  state = { employees: Array.isArray(state.employees) ? state.employees : [], tasks: Array.isArray(state.tasks) ? state.tasks : [], activities: Array.isArray(state.activities) ? state.activities : [], notifications: Array.isArray(state.notifications) ? state.notifications : [], theme: state.theme === "dark" ? "dark" : "light", activeUserId: state.activeUserId || "" };
+  let view = "dashboard";
+  let toastTimer;
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (_) { toast("Storage is full or unavailable; changes may not persist."); } }
+  const activeUser = () => state.employees.find(e => e.id === state.activeUserId) || null;
+  const role = () => activeUser()?.role || "Admin";
+  const canManage = () => ["Admin", "Manager"].includes(role());
+  const visibleTasks = () => role() === "Employee" ? state.tasks.filter(t => t.assignedTo === state.activeUserId) : state.tasks;
+  const person = id => state.employees.find(e => e.id === id);
+  const esc = text => String(text ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+  const localDate = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
+  function record(message, type = "update", taskId = "") { const entry = { id: uid(), message, type, taskId, at: new Date().toISOString() }; state.activities.unshift(entry); state.activities = state.activities.slice(0, 100); state.notifications.unshift({ ...entry, read: false }); state.notifications = state.notifications.slice(0, 100); save(); }
+  function toast(message) { const el = $("#toast"); el.textContent = message; el.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 3000); }
+  function formatDate(value) { if (!value) return "No due date"; const d = new Date(`${value}T00:00:00`); return Number.isNaN(d.getTime()) ? "No due date" : new Intl.DateTimeFormat(undefined,{month:"short",day:"numeric"}).format(d); }
+  function overdue(task) { return task.status !== "completed" && task.dueDate && task.dueDate < localDate(); }
+  function setup() { if (!state.employees.length) seed(); ensureValidState(); checkDueReminders(); save(); }
+  function seed() {
+    const alice = { id: uid(), code: "EMP-001", name: "Jordan Lee", email: "jordan.lee@example.com", department: "People", title: "HR Specialist", team: "People Ops", role: "Manager", status: "Active" };
+    const sam = { id: uid(), code: "EMP-002", name: "Sam Rivera", email: "sam.rivera@example.com", department: "Engineering", title: "Frontend Developer", team: "Product", role: "Employee", status: "Active" };
+    const taylor = { id: uid(), code: "EMP-003", name: "Taylor Chen", email: "taylor.chen@example.com", department: "Design", title: "Product Designer", team: "Product", role: "Employee", status: "Active" };
+    state.employees = [alice, sam, taylor]; state.activeUserId = alice.id;
+    state.tasks = [
+      { id: uid(), title: "Prepare monthly HR report", description: "Compile the monthly attendance and leave summary for the team.", assignedTo: alice.id, team: alice.team, priority: "high", status: "in-progress", dueDate: localDate(), recurrence: "monthly", subtasks: [{ id: uid(), text: "Collect attendance data", done: true }, { id: uid(), text: "Review leave requests", done: false }], attachments: [], comments: [], createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() },
+      { id: uid(), title: "Polish onboarding flow", description: "Review the new employee onboarding screens.", assignedTo: taylor.id, team: taylor.team, priority: "medium", status: "pending", dueDate: "", recurrence: "none", subtasks: [], attachments: [], comments: [], createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() },
+      { id: uid(), title: "Fix mobile navigation bug", description: "Test navigation on smaller screens and fix the layout issue.", assignedTo: sam.id, team: sam.team, priority: "high", status: "pending", dueDate: "", recurrence: "none", subtasks: [], attachments: [], comments: [], createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }
+    ];
+    state.activities = []; state.notifications = [];
+  }
+  function ensureValidState() {
+    state.employees = state.employees.filter(e => e && typeof e.id === "string" && typeof e.name === "string").map(e => ({ ...e, role: ["Admin","Manager","Employee"].includes(e.role) ? e.role : "Employee", status: ["Active","On leave","Inactive"].includes(e.status) ? e.status : "Active" }));
+    state.tasks = state.tasks.filter(t => t && typeof t.id === "string" && typeof (t.title || t.text) === "string").map(t => ({ ...t, title: t.title || t.text, assignedTo: t.assignedTo || "", status: STATUSES.includes(t.status) ? t.status : (t.completed ? "completed" : "pending"), priority: PRIORITIES.includes(t.priority) ? t.priority : "medium", team: t.team || "", description: t.description || "", dueDate: t.dueDate || "", recurrence: ["daily","weekly","monthly"].includes(t.recurrence) ? t.recurrence : "none", subtasks: Array.isArray(t.subtasks) ? t.subtasks : [], attachments: Array.isArray(t.attachments) ? t.attachments : [], comments: Array.isArray(t.comments) ? t.comments : [], createdAt: t.createdAt || new Date().toISOString(), updatedAt: t.updatedAt || new Date().toISOString() }));
+    if (!state.employees.some(e => e.id === state.activeUserId)) state.activeUserId = state.employees[0]?.id || "";
+  }
+  function render() { renderShell(); renderDashboard(); renderEmployees(); renderTasks(); renderBoard(); renderNotifications(); }
+  function renderShell() {
+    document.documentElement.dataset.theme = state.theme;
+    $("#themeLabel").textContent = state.theme === "dark" ? "Light mode" : "Dark mode";
+    const selector = $("#activeUser"); selector.replaceChildren();
+    state.employees.forEach(e => { const opt = document.createElement("option"); opt.value=e.id; opt.textContent=`${e.name} · ${e.role}`; opt.selected=e.id===state.activeUserId; selector.append(opt); });
+    $("#employeeCount").textContent = state.employees.length;
+    $("#pendingCount").textContent = visibleTasks().filter(t=>t.status!=="completed").length;
+    $("#notificationCount").textContent = state.notifications.filter(n=>!n.read).length;
+    document.querySelectorAll(".manager-only").forEach(el => { el.hidden = !canManage(); });
+    document.querySelectorAll(".main-nav .nav-item").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
+    document.querySelectorAll(".view").forEach(el=>el.classList.toggle("active",el.id===`view-${view}`));
+    $("#breadcrumb").textContent = ({ dashboard:"Dashboard",tasks:"Task assignment",board:"Team task board",employees:"Employees",notifications:"Notifications & activity",settings:"Settings" })[view] || "Dashboard";
+    $("#dateHeading").textContent = new Intl.DateTimeFormat(undefined,{weekday:"long",month:"long",day:"numeric"}).format(new Date()).toUpperCase();
+  }
+  function renderDashboard() {
+    const tasks = visibleTasks(); const open = tasks.filter(t=>t.status!=="completed");
+    $("#statEmployees").textContent = state.employees.filter(e=>e.status!=="Inactive").length;
+    $("#statAssigned").textContent = open.length;
+    $("#statCompleted").textContent = tasks.filter(t=>t.status==="completed").length;
+    $("#statOverdue").textContent = tasks.filter(overdue).length;
+    const workload = $("#workloadList"); workload.replaceChildren();
+    state.employees.forEach(e=>{ const assigned=tasks.filter(t=>t.assignedTo===e.id&&t.status!=="completed").length; const row=document.createElement("div"); row.className="workload-row"; row.innerHTML=`<span class="person-avatar">${esc(initials(e.name))}</span><div class="workload-person"><strong>${esc(e.name)}</strong><small>${esc(e.department)} · ${esc(e.status)}</small></div><div class="workload-meter"><span style="width:${Math.min(100,assigned*18)}%"></span></div><b>${assigned}</b>`; workload.append(row); });
+    const activity=$("#activityList"); activity.replaceChildren(); const recent=state.activities.slice(0,6); if(!recent.length) activity.innerHTML='<p class="muted-note">Team updates will appear here.</p>'; recent.forEach(a=>{const el=document.createElement("div");el.className="activity-row";el.innerHTML=`<span class="activity-dot"></span><div><p>${esc(a.message)}</p><small>${timeAgo(a.at)}</small></div>`;activity.append(el);});
+  }
+  function initials(name){return String(name||"?").split(/\s+/).slice(0,2).map(s=>s[0]||"").join("").toUpperCase();}
+  function timeAgo(value){const mins=Math.max(0,Math.floor((Date.now()-new Date(value).getTime())/60000));return mins<1?"Just now":mins<60?`${mins}m ago`:mins<1440?`${Math.floor(mins/60)}h ago`:`${Math.floor(mins/1440)}d ago`;}
+  function renderEmployees() {
+    const grid=$("#employeeGrid"); const q=$("#employeeSearch").value.trim().toLowerCase(); const dep=$("#departmentFilter").value;
+    const departments=[...new Set(state.employees.map(e=>e.department).filter(Boolean))]; const filter=$("#departmentFilter"); const previous=filter.value; filter.replaceChildren(new Option("All departments","all"),...departments.map(d=>new Option(d,d))); filter.value=departments.includes(previous)?previous:"all";
+    const list=state.employees.filter(e=>(dep==="all"||e.department===dep)&&`${e.name} ${e.email} ${e.department} ${e.team} ${e.title}`.toLowerCase().includes(q)); grid.replaceChildren();
+    if(!list.length){grid.innerHTML='<div class="empty-card">No employees match. Add a team member to get started.</div>';return;}
+    list.forEach(e=>{const assigned=state.tasks.filter(t=>t.assignedTo===e.id&&t.status!=="completed").length;const card=document.createElement("article");card.className="employee-card";card.innerHTML=`<div class="employee-top"><span class="person-avatar large">${esc(initials(e.name))}</span><span class="status-pill ${e.status==="Active"?"active-status":"away-status"}">${esc(e.status)}</span></div><h2>${esc(e.name)}</h2><p class="employee-title">${esc(e.title)}</p><div class="employee-info"><span>${esc(e.department)}</span><span>${esc(e.team||"No team")}</span></div><div class="employee-bottom"><span>${assigned} open task${assigned===1?"":"s"}</span><div class="card-actions"><button class="text-button profile-btn" data-id="${esc(e.id)}">Profile</button>${canManage()?`<button class="text-button edit-employee" data-id="${esc(e.id)}">Edit</button><button class="text-button danger-text remove-employee" data-id="${esc(e.id)}">Remove</button>`:""}</div></div>`;grid.append(card);});
+    grid.querySelectorAll(".profile-btn").forEach(b=>b.addEventListener("click",()=>showProfile(b.dataset.id)));
+    grid.querySelectorAll(".edit-employee").forEach(b=>b.addEventListener("click",()=>openEmployee(b.dataset.id)));
+    grid.querySelectorAll(".remove-employee").forEach(b=>b.addEventListener("click",()=>removeEmployee(b.dataset.id)));
+  }
+  function renderTasks() {
+    const assignee=$("#assigneeFilter"), keep=assignee.value; assignee.replaceChildren(new Option("Everyone","all"),...state.employees.map(e=>new Option(e.name,e.id))); if(role()==="Employee"){assignee.value=state.activeUserId;assignee.disabled=true;}else{assignee.disabled=false;assignee.value=["all",...state.employees.map(e=>e.id)].includes(keep)?keep:"all";}
+    const select=$("#taskAssignee"), selected=select.value; select.replaceChildren(new Option("Unassigned",""),...state.employees.filter(e=>e.status!=="Inactive").map(e=>new Option(`${e.name} · ${e.department}`,e.id))); if(state.employees.some(e=>e.id===selected))select.value=selected;
+    const query=$("#taskSearch").value.trim().toLowerCase(); const status=$("#taskStatusFilter").value; const priority=$("#taskPriorityFilter").value;
+    let list=visibleTasks().filter(t=>(assignee.value==="all"||t.assignedTo===assignee.value)&&(status==="all"||t.status===status)&&(priority==="all"||t.priority===priority)&&`${t.title} ${t.description} ${person(t.assignedTo)?.name||""} ${t.team}`.toLowerCase().includes(query));
+    list.sort((a,b)=>{if(a.status!==b.status)return STATUSES.indexOf(a.status)-STATUSES.indexOf(b.status);if(a.dueDate&&b.dueDate)return a.dueDate.localeCompare(b.dueDate);return b.updatedAt.localeCompare(a.updatedAt);});
+    const holder=$("#taskList");holder.replaceChildren();if(!list.length){holder.innerHTML='<div class="empty-card">No tasks here yet.</div>';return;}list.forEach(t=>holder.append(createTaskCard(t)));
+  }
+  function createTaskCard(t, compact=false) {
+    const card=document.createElement("article");card.className=`task-card ${overdue(t)?"is-overdue":""}`;
+    const owner=person(t.assignedTo);const subtasks=Array.isArray(t.subtasks)?t.subtasks:[];const comments=Array.isArray(t.comments)?t.comments:[];
+    card.innerHTML=`<div class="task-card-head"><div><span class="priority-chip priority-${esc(t.priority)}">${esc(t.priority)} priority</span> <span class="status-pill status-${esc(t.status)}">${esc(t.status.replace("-"," "))}</span></div><div class="card-actions">${canManage()?`<button class="text-button edit-task" data-id="${esc(t.id)}">Edit</button>`:""}<button class="text-button delete-task danger-text" data-id="${esc(t.id)}">Delete</button></div></div><h3>${esc(t.title)}</h3><p class="task-description">${esc(t.description||"No description added.")}</p><div class="task-meta"><span>♙ ${esc(owner?.name||"Unassigned")}</span><span>▣ ${esc(t.team||owner?.team||"No team")}</span><span class="${overdue(t)?"overdue-text":""}">◷ ${overdue(t)?"Overdue · ":"Due · "}${esc(formatDate(t.dueDate))}</span></div><div class="task-card-footer"><label class="status-control">Update status <select class="inline-status" data-id="${esc(t.id)}" ${role()==="Employee"&&t.assignedTo!==state.activeUserId?"disabled":""}><option value="pending" ${t.status==="pending"?"selected":""}>Pending</option><option value="in-progress" ${t.status==="in-progress"?"selected":""}>In progress</option><option value="completed" ${t.status==="completed"?"selected":""}>Completed</option></select></label><span>${t.recurrence!=="none"?`↻ ${esc(t.recurrence)}`:""} ${subtasks.length?`· ${subtasks.filter(s=>s.done).length}/${subtasks.length} subtasks`:""}</span></div>${compact?"":`<details class="task-details"><summary>Subtasks, files & comments</summary><div class="details-content"><div class="subtask-list">${subtasks.map((s,i)=>`<label class="subtask"><input type="checkbox" data-task="${esc(t.id)}" data-subtask="${esc(s.id)}" ${s.done?"checked":""}><span>${esc(s.text)}</span></label>`).join("")||'<p class="muted-note">No subtasks.</p>'}</div><div class="attachment-list">${(t.attachments||[]).map(name=>`<span class="file-chip">📎 ${esc(name)}</span>`).join("")||""}</div><div class="comment-list">${comments.map(c=>`<p class="comment"><strong>${esc(c.author||"Team member")}</strong> <small>${timeAgo(c.at)}</small><br>${esc(c.text)}</p>`).join("")}</div><form class="comment-form" data-id="${esc(t.id)}"><input name="comment" maxlength="300" placeholder="Write a comment…" required><button class="button button-quiet" type="submit">Send</button></form></div></details>`}`;
+    card.querySelectorAll(".edit-task").forEach(b=>b.addEventListener("click",()=>openTask(t.id)));
+    card.querySelectorAll(".delete-task").forEach(b=>b.addEventListener("click",()=>deleteTask(t.id)));
+    card.querySelectorAll(".inline-status").forEach(s=>s.addEventListener("change",()=>changeStatus(t.id,s.value)));
+    card.querySelectorAll(".subtask input").forEach(c=>c.addEventListener("change",()=>toggleSubtask(t.id,c.dataset.subtask)));
+    card.querySelectorAll(".comment-form").forEach(f=>f.addEventListener("submit",e=>{e.preventDefault();addComment(t.id,new FormData(f).get("comment"));}));
+    return card;
+  }
+  function renderBoard(){for(const status of STATUSES){const cards=$("#board-"+status);cards.replaceChildren();const tasks=visibleTasks().filter(t=>t.status===status);$("#board"+status.split("-").map(s=>s[0].toUpperCase()+s.slice(1)).join("")+"Count").textContent=tasks.length;tasks.forEach(t=>cards.append(createTaskCard(t,true)));}}
+  function renderNotifications(){const box=$("#notificationList");box.replaceChildren();if(!state.notifications.length){box.innerHTML='<p class="muted-note">You are all caught up.</p>';return;}state.notifications.forEach(n=>{const row=document.createElement("article");row.className=`notification-row ${n.read?"read":"unread"}`;row.innerHTML=`<span class="activity-dot"></span><div><p>${esc(n.message)}</p><small>${timeAgo(n.at)}</small></div>`;row.addEventListener("click",()=>{n.read=true;save();renderShell();renderNotifications();});box.append(row);});}
+  function openEmployee(id="") { if(!canManage())return; const e=person(id);$("#employeeForm").reset();$("#employeeId").value=e?.id||"";$("#employeeDialogTitle").textContent=e?"Edit employee":"Add employee";$("#employeeName").value=e?.name||"";$("#employeeEmail").value=e?.email||"";$("#employeeCode").value=e?.code||`EMP-${String(state.employees.length+1).padStart(3,"0")}`;$("#employeeDepartment").value=e?.department||"";$("#employeeTitle").value=e?.title||"";$("#employeeTeam").value=e?.team||"";$("#employeeRole").value=e?.role||"Employee";$("#employeeStatus").value=e?.status||"Active";$("#employeeError").hidden=true;$("#employeeDialog").showModal(); }
+  function saveEmployee(event){event.preventDefault();if(!canManage())return;const id=$("#employeeId").value;const value={id:id||uid(),code:$("#employeeCode").value.trim(),name:$("#employeeName").value.trim(),email:$("#employeeEmail").value.trim(),department:$("#employeeDepartment").value.trim(),title:$("#employeeTitle").value.trim(),team:$("#employeeTeam").value.trim(),role:$("#employeeRole").value,status:$("#employeeStatus").value};const conflict=state.employees.some(e=>(e.email.toLowerCase()===value.email.toLowerCase()||e.code.toLowerCase()===value.code.toLowerCase())&&e.id!==id);if(conflict){$("#employeeError").textContent="Employee ID and email must be unique.";$("#employeeError").hidden=false;return;}if(id)state.employees=state.employees.map(e=>e.id===id?value:e);else state.employees.push(value);if(!state.activeUserId)state.activeUserId=value.id;record(`${value.name} ${id?"profile updated":"added to the team"}.`,"employee");$("#employeeDialog").close();render();toast("Employee saved");}
+  function removeEmployee(id){if(!canManage())return;const e=person(id);if(!e||!confirm(`Remove ${e.name}? Their tasks will become unassigned.`))return;state.tasks=state.tasks.map(t=>t.assignedTo===id?{...t,assignedTo:""}:t);state.employees=state.employees.filter(p=>p.id!==id);if(state.activeUserId===id)state.activeUserId=state.employees[0]?.id||"";record(`${e.name} was removed from the team.`,"employee");render();}
+  function showProfile(id){const e=person(id);if(!e)return;$("#profileName").textContent=e.name;const assigned=state.tasks.filter(t=>t.assignedTo===id);$("#profileDetails").innerHTML=`<div class="profile-hero"><span class="person-avatar large">${esc(initials(e.name))}</span><div><strong>${esc(e.title)}</strong><p>${esc(e.department)} · ${esc(e.team||"No team")}</p></div></div><dl class="profile-dl"><dt>Employee ID</dt><dd>${esc(e.code)}</dd><dt>Email</dt><dd>${esc(e.email)}</dd><dt>Status</dt><dd>${esc(e.status)}</dd><dt>Role (demo)</dt><dd>${esc(e.role)}</dd><dt>Assigned tasks</dt><dd>${assigned.length} total · ${assigned.filter(t=>t.status!=="completed").length} open · ${assigned.filter(overdue).length} overdue</dd></dl>`;$("#profileDialog").showModal();}
+  function openTask(id=""){if(!canManage())return;const t=state.tasks.find(a=>a.id===id);$("#taskForm").reset();$("#taskId").value=t?.id||"";$("#taskDialogTitle").textContent=t?"Edit task":"Assign a task";$("#taskTitle").value=t?.title||"";$("#taskDescription").value=t?.description||"";$("#taskAssignee").value=t?.assignedTo||"";$("#taskTeam").value=t?.team||"";$("#taskPriority").value=t?.priority||"medium";$("#taskStatus").value=t?.status||"pending";$("#taskDue").value=t?.dueDate||"";$("#taskRecurrence").value=t?.recurrence||"none";$("#taskSubtasks").value=(t?.subtasks||[]).map(s=>s.text).join("\n");$("#taskError").hidden=true;$("#taskDialog").showModal();}
+  function saveTask(event){event.preventDefault();if(!canManage())return;const id=$("#taskId").value;const previous=state.tasks.find(t=>t.id===id);const assignedTo=$("#taskAssignee").value;const files=[...($("#taskAttachment").files||[])].map(f=>f.name);const subtasks=$("#taskSubtasks").value.split("\n").map(s=>s.trim()).filter(Boolean).map(text=>{const old=previous?.subtasks?.find(x=>x.text===text);return{id:old?.id||uid(),text,done:old?.done||false};});const task={id:id||uid(),title:$("#taskTitle").value.trim(),description:$("#taskDescription").value.trim(),assignedTo,team:$("#taskTeam").value.trim()||person(assignedTo)?.team||"",priority:$("#taskPriority").value,status:$("#taskStatus").value,dueDate:$("#taskDue").value,recurrence:$("#taskRecurrence").value,subtasks,attachments:[...new Set([...(previous?.attachments||[]),...files])],comments:previous?.comments||[],createdAt:previous?.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()};if(id)state.tasks=state.tasks.map(t=>t.id===id?task:t);else state.tasks.unshift(task);const who=person(assignedTo)?.name||"Unassigned";record(`${id?"Updated":"Assigned"} “${task.title}”${assignedTo?` to ${who}`:" (unassigned)"}.`,"task",task.id);if(previous&&previous.status!=="completed"&&task.status==="completed")record(`${who} completed “${task.title}”.`,"complete",task.id);$("#taskDialog").close();render();toast(id?"Task updated":"Task assigned");}
+  function changeStatus(id,status){if(!STATUSES.includes(status))return;const task=state.tasks.find(t=>t.id===id);if(!task)return;if(role()==="Employee"&&task.assignedTo!==state.activeUserId){toast("You can only update tasks assigned to you.");render();return;}const was=task.status;task.status=status;task.updatedAt=new Date().toISOString();record(`${person(state.activeUserId)?.name||"A team member"} changed “${task.title}” to ${status.replace("-"," ")}.`,status==="completed"?"complete":"update",id);if(status==="completed"&&task.recurrence!=="none")createRecurring(task);if(was!=="completed"&&status==="completed")toast("Task marked complete");else toast("Task status updated");save();render();}
+  function createRecurring(task){const next=new Date(`${task.dueDate||localDate()}T00:00:00`);if(task.recurrence==="daily")next.setDate(next.getDate()+1);if(task.recurrence==="weekly")next.setDate(next.getDate()+7);if(task.recurrence==="monthly")next.setMonth(next.getMonth()+1);const copy={...task,id:uid(),title:task.title, status:"pending",dueDate:`${next.getFullYear()}-${String(next.getMonth()+1).padStart(2,"0")}-${String(next.getDate()).padStart(2,"0")}`,subtasks:task.subtasks.map(s=>({...s,id:uid(),done:false})),comments:[],createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};state.tasks.unshift(copy);record(`Next ${task.recurrence} task created: “${task.title}”.`,"task",copy.id);}
+  function deleteTask(id){if(role()==="Employee")return;const task=state.tasks.find(t=>t.id===id);if(!task||!confirm(`Delete “${task.title}”?`))return;state.tasks=state.tasks.filter(t=>t.id!==id);record(`Task “${task.title}” was deleted.`,"delete",id);render();}
+  function toggleSubtask(taskId,subId){const task=state.tasks.find(t=>t.id===taskId);if(!task)return;const sub=task.subtasks.find(s=>s.id===subId);if(sub)sub.done=!sub.done;task.updatedAt=new Date().toISOString();save();render();}
+  function addComment(taskId,text){const task=state.tasks.find(t=>t.id===taskId);text=String(text||"").trim();if(!task||!text)return;const author=person(state.activeUserId)?.name||"Team member";task.comments.push({id:uid(),author,text:text.slice(0,300),at:new Date().toISOString()});task.updatedAt=new Date().toISOString();record(`${author} commented on “${task.title}”.`,"comment",taskId);render();}
+  function checkDueReminders(){const today=localDate();state.tasks.forEach(t=>{if(t.status!=="completed"&&t.dueDate&&t.dueDate<=today){const key=`due:${t.id}:${t.dueDate}`;if(!state.notifications.some(n=>n.key===key)){const row={id:uid(),key,message:`${t.dueDate<today?"Overdue":"Due today"}: “${t.title}”${person(t.assignedTo)?` · ${person(t.assignedTo).name}`:""}.`,type:"reminder",at:new Date().toISOString(),read:false};state.notifications.unshift(row);}}});}
+  function exportData(){download("focus-team-backup.json",JSON.stringify(state,null,2),"application/json");toast("Backup exported");}
+  function download(name,data,type){const url=URL.createObjectURL(new Blob([data],{type}));const a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+  function importData(file){const reader=new FileReader();reader.onload=()=>{try{const data=JSON.parse(String(reader.result));if(!data||!Array.isArray(data.employees)||!Array.isArray(data.tasks))throw Error();state={...state,...data};ensureValidState();save();render();toast("Team backup imported");}catch(_){toast("Invalid backup. Choose a Focus JSON export.");}$("#importFile").value="";};reader.readAsText(file);}
 
-    const STORAGE_KEY = "focus-productivity-tasks-v1";
-    const THEME_KEY = "focus-productivity-theme-v1";
-    const CATEGORIES = ["Work", "Personal", "Study", "Projects", "Others"];
-    const PRIORITIES = ["high", "medium", "low"];
-    const $ = (selector) => document.querySelector(selector);
-
-    const els = {
-        taskForm: $("#taskForm"), taskInput: $("#taskInput"), taskDescription: $("#taskDescription"),
-        taskPriority: $("#taskPriority"), taskCategory: $("#taskCategory"), taskDueDate: $("#taskDueDate"),
-        taskDialog: $("#taskDialog"), dialogTitle: $("#dialogTitle"), saveTaskBtn: $("#saveTaskBtn"),
-        taskList: $("#taskList"), emptyState: $("#emptyState"), categoryNav: $("#categoryNav"),
-        searchInput: $("#searchInput"), statusFilter: $("#statusFilter"), priorityFilter: $("#priorityFilter"), dueFilter: $("#dueFilter"),
-        toast: $("#toast"), toastMessage: $("#toastMessage"), undoDeleteBtn: $("#undoDeleteBtn")
-    };
-
-    let tasks = loadTasks();
-    let currentView = "dashboard";
-    let selectedCategory = null;
-    let editingId = null;
-    let deletedTask = null;
-    let toastTimer;
-
-    function loadTasks() {
-        try {
-            const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-            if (!Array.isArray(parsed)) return [];
-            return parsed.filter((task) => task && typeof task.id === "string" && typeof task.text === "string")
-                .map((task) => ({
-                    id: task.id,
-                    text: task.text.slice(0, 120),
-                    description: typeof task.description === "string" ? task.description.slice(0, 500) : "",
-                    completed: task.completed === true,
-                    priority: PRIORITIES.includes(task.priority) ? task.priority : "medium",
-                    category: CATEGORIES.includes(task.category) ? task.category : "Others",
-                    dueDate: typeof task.dueDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(task.dueDate) ? task.dueDate : "",
-                    createdAt: typeof task.createdAt === "string" ? task.createdAt : new Date().toISOString()
-                }));
-        } catch (_error) {
-            return [];
-        }
-    }
-
-    function saveTasks() {
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks)); }
-        catch (_error) { showToast("Could not save changes in this browser."); }
-    }
-
-    function todayString() {
-        const now = new Date();
-        return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-    }
-
-    function dateLabel(dateString) {
-        if (!dateString) return "No due date";
-        const date = new Date(`${dateString}T00:00:00`);
-        if (Number.isNaN(date.getTime())) return "No due date";
-        const today = todayString();
-        const tomorrow = new Date();
-        tomorrow.setDate(tomorrow.getDate() + 1);
-        const tomorrowString = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, "0")}-${String(tomorrow.getDate()).padStart(2, "0")}`;
-        if (dateString === today) return "Today";
-        if (dateString === tomorrowString) return "Tomorrow";
-        return new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: date.getFullYear() === new Date().getFullYear() ? undefined : "numeric" }).format(date);
-    }
-
-    function isOverdue(task) { return !task.completed && task.dueDate && task.dueDate < todayString(); }
-
-    function updateDashboard() {
-        const total = tasks.length;
-        const completed = tasks.filter((task) => task.completed).length;
-        const pending = total - completed;
-        const overdue = tasks.filter(isOverdue).length;
-        const percent = total ? Math.round((completed / total) * 100) : 0;
-        $("#statTotal").textContent = total;
-        $("#statCompleted").textContent = completed;
-        $("#statPending").textContent = pending;
-        $("#statOverdue").textContent = overdue;
-        $("#progressPercent").textContent = `${percent}%`;
-        $("#progressBar").style.width = `${percent}%`;
-        $("#progressText").textContent = total ? `${completed} of ${total} tasks completed. Keep your momentum going.` : "A fresh start. Add a task to get going.";
-        $("#allCount").textContent = pending;
-        $("#todayCount").textContent = tasks.filter((task) => !task.completed && task.dueDate === todayString()).length;
-        $("#dateHeading").textContent = new Intl.DateTimeFormat(undefined, { weekday: "long", month: "long", day: "numeric" }).format(new Date()).toUpperCase();
-    }
-
-    function buildCategoryNav() {
-        els.categoryNav.replaceChildren();
-        CATEGORIES.forEach((category) => {
-            const button = document.createElement("button");
-            button.type = "button";
-            button.className = "nav-item category-item";
-            button.dataset.category = category;
-            const dot = document.createElement("span");
-            dot.className = `category-dot dot-${category.toLowerCase()}`;
-            const label = document.createElement("span");
-            label.textContent = category;
-            const count = document.createElement("span");
-            count.className = "nav-count";
-            count.textContent = tasks.filter((task) => !task.completed && task.category === category).length;
-            button.append(dot, label, count);
-            button.addEventListener("click", () => {
-                currentView = "category";
-                selectedCategory = category;
-                setActiveNav();
-                render();
-            });
-            els.categoryNav.append(button);
-        });
-    }
-
-    function setActiveNav() {
-        document.querySelectorAll(".main-nav .nav-item").forEach((button) => {
-            button.classList.toggle("active", button.dataset.view === currentView && !selectedCategory);
-        });
-        document.querySelectorAll(".category-item").forEach((button) => {
-            button.classList.toggle("active", button.dataset.category === selectedCategory);
-        });
-    }
-
-    function getVisibleTasks() {
-        const query = els.searchInput.value.trim().toLocaleLowerCase();
-        return tasks.filter((task) => {
-            if (currentView === "today" && (task.completed || task.dueDate !== todayString())) return false;
-            if (currentView === "upcoming" && (task.completed || !task.dueDate || task.dueDate <= todayString())) return false;
-            if (currentView === "completed" && !task.completed) return false;
-            if (currentView === "category" && task.category !== selectedCategory) return false;
-            if (currentView === "dashboard" && task.completed) return false;
-            if (els.statusFilter.value === "pending" && task.completed) return false;
-            if (els.statusFilter.value === "completed" && !task.completed) return false;
-            if (els.priorityFilter.value !== "all" && task.priority !== els.priorityFilter.value) return false;
-            if (els.dueFilter.value === "today" && task.dueDate !== todayString()) return false;
-            if (els.dueFilter.value === "upcoming" && (!task.dueDate || task.dueDate <= todayString())) return false;
-            if (els.dueFilter.value === "overdue" && !isOverdue(task)) return false;
-            if (els.dueFilter.value === "no-date" && task.dueDate) return false;
-            if (query && !`${task.text} ${task.description} ${task.category} ${task.priority}`.toLocaleLowerCase().includes(query)) return false;
-            return true;
-        }).sort((a, b) => {
-            if (a.completed !== b.completed) return Number(a.completed) - Number(b.completed);
-            const priorityOrder = { high: 0, medium: 1, low: 2 };
-            if (priorityOrder[a.priority] !== priorityOrder[b.priority]) return priorityOrder[a.priority] - priorityOrder[b.priority];
-            if (a.dueDate && b.dueDate) return a.dueDate.localeCompare(b.dueDate);
-            if (a.dueDate) return -1;
-            if (b.dueDate) return 1;
-            return b.createdAt.localeCompare(a.createdAt);
-        });
-    }
-
-    function createTaskCard(task) {
-        const card = document.createElement("article");
-        card.className = `task-card${task.completed ? " is-completed" : ""}${isOverdue(task) ? " is-overdue" : ""}`;
-        const check = document.createElement("button");
-        check.type = "button";
-        check.className = "task-check";
-        check.textContent = task.completed ? "✓" : "";
-        check.setAttribute("aria-label", task.completed ? `Mark ${task.text} as pending` : `Complete ${task.text}`);
-        check.setAttribute("aria-pressed", String(task.completed));
-        check.addEventListener("click", () => toggleTask(task.id));
-
-        const body = document.createElement("div");
-        body.className = "task-main";
-        const title = document.createElement("h3");
-        title.textContent = task.text;
-        body.append(title);
-        if (task.description) {
-            const description = document.createElement("p");
-            description.className = "task-description";
-            description.textContent = task.description;
-            body.append(description);
-        }
-        const metadata = document.createElement("div");
-        metadata.className = "task-meta";
-        const category = document.createElement("span");
-        category.className = "category-chip";
-        category.textContent = task.category;
-        const priority = document.createElement("span");
-        priority.className = `priority-chip priority-${task.priority}`;
-        priority.textContent = `${task.priority[0].toUpperCase()}${task.priority.slice(1)} priority`;
-        const due = document.createElement("span");
-        due.className = `due-chip${isOverdue(task) ? " overdue" : ""}`;
-        due.textContent = `${isOverdue(task) ? "Overdue · " : "Due · "}${dateLabel(task.dueDate)}`;
-        metadata.append(category, priority, due);
-        body.append(metadata);
-
-        const actions = document.createElement("div");
-        actions.className = "task-actions";
-        const edit = document.createElement("button");
-        edit.type = "button";
-        edit.className = "icon-button";
-        edit.textContent = "✎";
-        edit.setAttribute("aria-label", `Edit ${task.text}`);
-        edit.addEventListener("click", () => openEditor(task));
-        const remove = document.createElement("button");
-        remove.type = "button";
-        remove.className = "icon-button delete-icon";
-        remove.textContent = "×";
-        remove.setAttribute("aria-label", `Delete ${task.text}`);
-        remove.addEventListener("click", () => deleteTask(task.id));
-        actions.append(edit, remove);
-        card.append(check, body, actions);
-        return card;
-    }
-
-    function render() {
-        updateDashboard();
-        buildCategoryNav();
-        setActiveNav();
-        const labels = {
-            dashboard: ["Your tasks", "Stay focused on what matters today."],
-            all: ["All tasks", "Everything you need to keep moving."],
-            today: ["Due today", "Make today a little more intentional."],
-            upcoming: ["Coming up", "A look at what’s on the horizon."],
-            completed: ["Completed", "Take a moment to appreciate your progress."],
-            category: [selectedCategory || "Category", `Tasks filed under ${selectedCategory || "this category"}.`]
-        };
-        const [title, subtitle] = labels[currentView];
-        $("#listTitle").textContent = title;
-        $("#listDescription").textContent = subtitle;
-        $("#breadcrumbCurrent").textContent = selectedCategory || title;
-        const visible = getVisibleTasks();
-        els.taskList.replaceChildren(...visible.map(createTaskCard));
-        $("#visibleCount").textContent = `${visible.length} ${visible.length === 1 ? "task" : "tasks"}`;
-        els.emptyState.hidden = visible.length > 0;
-    }
-
-    function openEditor(task = null) {
-        editingId = task ? task.id : null;
-        els.dialogTitle.textContent = task ? "Edit task" : "Create a task";
-        els.saveTaskBtn.textContent = task ? "Save changes" : "Add task";
-        els.taskInput.value = task?.text || "";
-        els.taskDescription.value = task?.description || "";
-        els.taskPriority.value = task?.priority || "medium";
-        els.taskCategory.value = task?.category || "Work";
-        els.taskDueDate.value = task?.dueDate || "";
-        $("#formError").hidden = true;
-        els.taskDialog.showModal();
-        requestAnimationFrame(() => els.taskInput.focus());
-    }
-
-    function closeEditor() { els.taskDialog.close(); editingId = null; }
-
-    function saveTask(event) {
-        event.preventDefault();
-        const text = els.taskInput.value.trim();
-        if (!text) {
-            $("#formError").textContent = "Please enter a task name.";
-            $("#formError").hidden = false;
-            els.taskInput.focus();
-            return;
-        }
-        const values = {
-            text,
-            description: els.taskDescription.value.trim(),
-            priority: PRIORITIES.includes(els.taskPriority.value) ? els.taskPriority.value : "medium",
-            category: CATEGORIES.includes(els.taskCategory.value) ? els.taskCategory.value : "Others",
-            dueDate: els.taskDueDate.value
-        };
-        if (editingId) tasks = tasks.map((task) => task.id === editingId ? { ...task, ...values } : task);
-        else tasks.unshift({ id: crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`, ...values, completed: false, createdAt: new Date().toISOString() });
-        saveTasks();
-        closeEditor();
-        render();
-        showToast(editingId ? "Task updated" : "Task added");
-    }
-
-    function toggleTask(id) {
-        tasks = tasks.map((task) => task.id === id ? { ...task, completed: !task.completed } : task);
-        saveTasks(); render();
-    }
-
-    function deleteTask(id) {
-        deletedTask = tasks.find((task) => task.id === id) || null;
-        tasks = tasks.filter((task) => task.id !== id);
-        saveTasks(); render();
-        showToast("Task deleted", true);
-    }
-
-    function showToast(message, canUndo = false) {
-        window.clearTimeout(toastTimer);
-        els.toastMessage.textContent = message;
-        els.undoDeleteBtn.hidden = !canUndo;
-        els.toast.classList.add("show");
-        toastTimer = window.setTimeout(() => els.toast.classList.remove("show"), 3500);
-    }
-
-    function exportJson() {
-        downloadFile("focus-tasks.json", JSON.stringify(tasks, null, 2), "application/json");
-        showToast("Tasks exported as JSON");
-    }
-
-    function downloadFile(name, content, type) {
-        const url = URL.createObjectURL(new Blob([content], { type }));
-        const link = document.createElement("a");
-        link.href = url; link.download = name; link.click();
-        URL.revokeObjectURL(url);
-    }
-
-    function importJson(file) {
-        const reader = new FileReader();
-        reader.onload = () => {
-            try {
-                const parsed = JSON.parse(String(reader.result));
-                if (!Array.isArray(parsed)) throw new Error("Expected a JSON array");
-                const imported = parsed.filter((task) => task && typeof task.text === "string" && task.text.trim()).map((task) => ({
-                    id: crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`,
-                    text: task.text.trim().slice(0, 120),
-                    description: typeof task.description === "string" ? task.description.slice(0, 500) : "",
-                    completed: task.completed === true,
-                    priority: PRIORITIES.includes(task.priority) ? task.priority : "medium",
-                    category: CATEGORIES.includes(task.category) ? task.category : "Others",
-                    dueDate: typeof task.dueDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(task.dueDate) ? task.dueDate : "",
-                    createdAt: new Date().toISOString()
-                }));
-                tasks = [...imported, ...tasks]; saveTasks(); render(); showToast(`Imported ${imported.length} tasks`);
-            } catch (_error) { showToast("Could not import that JSON file."); }
-            $("#importFile").value = "";
-        };
-        reader.readAsText(file);
-    }
-
-    document.querySelectorAll(".main-nav [data-view]").forEach((button) => button.addEventListener("click", () => {
-        currentView = button.dataset.view; selectedCategory = null; render();
-    }));
-    [els.searchInput, els.statusFilter, els.priorityFilter, els.dueFilter].forEach((control) => control.addEventListener("input", render));
-    $("#focusAddBtn").addEventListener("click", () => openEditor());
-    $("#emptyAddBtn").addEventListener("click", () => openEditor());
-    $("#cancelTaskBtn").addEventListener("click", closeEditor);
-    $("#closeDialogBtn").addEventListener("click", closeEditor);
-    els.taskForm.addEventListener("submit", saveTask);
-    els.taskDialog.addEventListener("click", (event) => { if (event.target === els.taskDialog) closeEditor(); });
-    $("#exportBtn").addEventListener("click", exportJson);
-    $("#importBtn").addEventListener("click", () => $("#importFile").click());
-    $("#importFile").addEventListener("change", (event) => { if (event.target.files?.[0]) importJson(event.target.files[0]); });
-    els.undoDeleteBtn.addEventListener("click", () => {
-        if (!deletedTask) return;
-        tasks.unshift(deletedTask); deletedTask = null; saveTasks(); render();
-        els.toast.classList.remove("show");
-    });
-
-    const themeToggle = $("#themeToggle");
-    function applyTheme(theme) {
-        document.documentElement.dataset.theme = theme;
-        $("#themeLabel").textContent = theme === "dark" ? "Light mode" : "Dark mode";
-        try { localStorage.setItem(THEME_KEY, theme); } catch (_error) { /* storage optional */ }
-    }
-    try { applyTheme(localStorage.getItem(THEME_KEY) === "dark" ? "dark" : "light"); }
-    catch (_error) { applyTheme("light"); }
-    themeToggle.addEventListener("click", () => applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
-
-    render();
+  document.querySelectorAll(".main-nav [data-view]").forEach(b=>b.addEventListener("click",()=>{view=b.dataset.view;render();}));
+  document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>{view=b.dataset.go;render();}));
+  document.querySelectorAll("[data-open-task]").forEach(b=>b.addEventListener("click",()=>openTask()));
+  document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>$("#"+b.dataset.close).close()));
+  $("#addEmployeeBtn").addEventListener("click",()=>openEmployee());$("#employeeForm").addEventListener("submit",saveEmployee);$("#taskForm").addEventListener("submit",saveTask);
+  $("#activeUser").addEventListener("change",e=>{state.activeUserId=e.target.value;save();render();toast(`Viewing as ${person(state.activeUserId)?.name||"team"}`);});
+  ["#employeeSearch","#departmentFilter"].forEach(s=>$(s).addEventListener("input",renderEmployees));["#taskSearch","#assigneeFilter","#taskStatusFilter","#taskPriorityFilter"].forEach(s=>$(s).addEventListener("input",renderTasks));
+  $("#themeToggle").addEventListener("click",()=>{state.theme=state.theme==="dark"?"light":"dark";save();renderShell();});
+  $("#exportBtn").addEventListener("click",exportData);$("#settingsExportBtn").addEventListener("click",exportData);$("#importBtn").addEventListener("click",()=>$("#importFile").click());$("#settingsImportBtn").addEventListener("click",()=>$("#importFile").click());$("#importFile").addEventListener("change",e=>{if(e.target.files?.[0])importData(e.target.files[0]);});
+  $("#clearNotificationsBtn").addEventListener("click",()=>{state.notifications=[];save();render();});
+  document.querySelectorAll(".brand").forEach(b=>b.addEventListener("click",()=>{view="dashboard";render();}));
+  setup();render();
 })();
