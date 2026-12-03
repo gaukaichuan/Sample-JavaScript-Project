@@ -1,31 +1,23 @@
-# Focus — Advanced Team Productivity
+# Focus — Team Productivity
 
-A single-page employee productivity, project, and task management prototype.
+A browser-based team productivity prototype for projects, employees, tasks, approvals, calendars, timelines, meetings, and reporting.
 
-## Features
-
-- 5-stage Kanban board with drag-and-drop and status menus
-- Projects with manager, members, dates, budget, status, and progress
-- Task dependencies, subtasks, start/due dates, priorities, recurrence, and attachments (filenames in this browser demo)
-- Calendar and timeline/Gantt-style views
-- Employee availability, workload, performance, on-time completion, and completion metrics
-- Task comments, @mentions (stored as task text; use `@Name` in comments), meeting action items, and audit trail
-- Approval workflow: pending, approved, rejected
-- Task timer, estimated vs actual hours, and CSV reports
-- Global search, notifications, dark mode, saved filters, and JSON/CSV export
-
-## Prototype boundaries
-
-- All records are stored in this browser's LocalStorage.
-- Role switching is a UI demonstration, not authentication or secure authorization.
-- Attachments save filenames only. File contents require upload storage.
-- PDF and Excel/PDF generation, email reminders, real mentions, login, synchronization, and secure permissions require a backend, database, and an identity provider.
-- Browser notifications only work when implemented with a notification service and permission; this prototype stores in-app notifications.
-
-## Run
+## Run locally
 
 ```bash
-python3 -m http.server 8000
+npm start
 ```
 
-Open `http://localhost:8000`.
+Open `http://localhost:3000`.
+
+## Railway deployment
+
+The repository includes a Node.js static server and `npm start` script. Railway should use:
+
+- Build command: (none, or `npm install`)
+- Start command: `npm start`
+- Port: automatically provided through the `PORT` environment variable
+
+## Data note
+
+Task and employee data is stored in browser LocalStorage. It is not synchronized across devices or secure user accounts.

@@ -1,9 +1,11 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#6258e8">
   <title>Focus — Team Productivity</title>
-  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 <div class="app">
@@ -23,74 +25,38 @@
       <button class="nav-item" data-view="notifications"><span>♧</span>Notifications <b id="unreadCount">0</b></button>
     </nav>
     <div class="sidebar-bottom">
-      <button class="nav-item" id="themeToggle"><span>◐</span><span id="themeLabel">Dark mode</span></button>
+      <button class="nav-item" id="themeToggle" type="button"><span>◐</span><span id="themeLabel">Dark mode</span></button>
       <div class="demo-user"><span id="currentInitial">JL</span><div><b id="currentName">Jordan Lee</b><small id="currentRole">Manager</small></div></div>
     </div>
   </aside>
-
   <main>
     <header class="topbar">
       <div class="breadcrumb">Workspace / <strong id="breadcrumb">Dashboard</strong></div>
       <div class="top-actions">
         <label class="role-switch">Viewing as<select id="roleSelect"><option value="Admin">Admin</option><option value="Manager" selected>Manager</option><option value="Employee">Employee</option></select></label>
-        <button class="btn quiet" id="globalSearchBtn">⌕ Search</button>
-        <button class="btn quiet" id="exportBtn">Export</button>
+        <button class="btn quiet" id="globalSearchBtn" type="button">⌕ Search</button>
+        <button class="btn quiet" id="exportBtn" type="button">Export</button>
       </div>
     </header>
-
-    <section class="view active" id="view-dashboard">
-      <div class="page-heading"><div><p class="eyebrow" id="dateHeading"></p><h1>Team dashboard</h1><p>Productivity, workload, and priorities at a glance.</p></div><button class="btn primary manager-only" data-open-task>＋ New task</button></div>
-      <div class="stats-grid"><article class="stat"><span class="stat-icon purple">◇</span><p>Active projects</p><b id="statProjects">0</b></article><article class="stat"><span class="stat-icon blue">☷</span><p>Open tasks</p><b id="statOpen">0</b></article><article class="stat"><span class="stat-icon green">✓</span><p>Completed</p><b id="statCompleted">0</b></article><article class="stat"><span class="stat-icon red">!</span><p>Overdue</p><b id="statOverdue">0</b></article></div>
-      <div class="dashboard-grid"><section class="panel"><div class="panel-head"><div><h2>Workload distribution</h2><p>Active tasks by employee</p></div></div><div id="workloadList"></div></section><section class="panel"><div class="panel-head"><div><h2>Needs attention</h2><p>Overdue and approval requests</p></div></div><div id="attentionList"></div></section></div>
-    </section>
-
-    <section class="view" id="view-projects">
-      <div class="page-heading"><div><p class="eyebrow">PROJECT MANAGEMENT</p><h1>Projects</h1><p>Plan, track, and report project progress.</p></div><button class="btn primary manager-only" id="addProjectBtn">＋ New project</button></div>
-      <div id="projectGrid" class="project-grid"></div>
-    </section>
-
-    <section class="view" id="view-board">
-      <div class="page-heading"><div><p class="eyebrow">TEAM FLOW</p><h1>Kanban board</h1><p>Drag cards between columns or use the status control.</p></div><button class="btn primary manager-only" data-open-task>＋ New task</button></div>
-      <div class="kanban-board">
-        <section class="kanban" data-status="backlog"><h2>Backlog <span id="count-backlog">0</span></h2><div class="dropzone" id="board-backlog"></div></section>
-        <section class="kanban" data-status="todo"><h2>To Do <span id="count-todo">0</span></h2><div class="dropzone" id="board-todo"></div></section>
-        <section class="kanban" data-status="progress"><h2>In Progress <span id="count-progress">0</span></h2><div class="dropzone" id="board-progress"></div></section>
-        <section class="kanban" data-status="review"><h2>In Review <span id="count-review">0</span></h2><div class="dropzone" id="board-review"></div></section>
-        <section class="kanban" data-status="completed"><h2>Completed <span id="count-completed">0</span></h2><div class="dropzone" id="board-completed"></div></section>
-      </div>
-    </section>
-
-    <section class="view" id="view-tasks">
-      <div class="page-heading"><div><p class="eyebrow">WORK ITEMS</p><h1>All tasks</h1><p>Search, filter, approve, and edit team tasks.</p></div><button class="btn primary manager-only" data-open-task>＋ New task</button></div>
-      <div class="filters"><label class="search"><span>⌕</span><input id="taskSearch" type="search" placeholder="Search tasks, people, projects…"></label><select id="statusFilter"><option value="all">All statuses</option><option value="backlog">Backlog</option><option value="todo">To Do</option><option value="progress">In Progress</option><option value="review">In Review</option><option value="completed">Completed</option></select><select id="priorityFilter"><option value="all">All priorities</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select><select id="assigneeFilter"><option value="all">Everyone</option></select></div>
-      <div id="taskList" class="task-list"></div>
-    </section>
-
-    <section class="view" id="view-calendar"><div class="page-heading"><div><p class="eyebrow">SCHEDULE</p><h1>Calendar</h1><p>Monthly view of due dates and overlapping deadlines.</p></div><button class="btn quiet" id="prevMonth">‹</button><button class="btn quiet" id="nextMonth">›</button></div><div class="panel"><h2 id="calendarTitle"></h2><div id="calendarGrid" class="calendar-grid"></div></div></section>
-
+    <section class="view active" id="view-dashboard"><div class="page-heading"><div><p class="eyebrow" id="dateHeading"></p><h1>Team dashboard</h1><p>Productivity, workload, and priorities at a glance.</p></div><button class="btn primary manager-only" data-open-task type="button">＋ New task</button></div><div class="stats-grid"><article class="stat"><span class="stat-icon purple">◇</span><p>Active projects</p><b id="statProjects">0</b></article><article class="stat"><span class="stat-icon blue">☷</span><p>Open tasks</p><b id="statOpen">0</b></article><article class="stat"><span class="stat-icon green">✓</span><p>Completed</p><b id="statCompleted">0</b></article><article class="stat"><span class="stat-icon red">!</span><p>Overdue</p><b id="statOverdue">0</b></article></div><div class="dashboard-grid"><section class="panel"><div class="panel-head"><div><h2>Workload distribution</h2><p>Active tasks by employee</p></div></div><div id="workloadList"></div></section><section class="panel"><div class="panel-head"><div><h2>Needs attention</h2><p>Overdue and approval requests</p></div></div><div id="attentionList"></div></section></div></section>
+    <section class="view" id="view-projects"><div class="page-heading"><div><p class="eyebrow">PROJECT MANAGEMENT</p><h1>Projects</h1><p>Plan, track, and report project progress.</p></div><button class="btn primary manager-only" id="addProjectBtn" type="button">＋ New project</button></div><div id="projectGrid" class="project-grid"></div></section>
+    <section class="view" id="view-board"><div class="page-heading"><div><p class="eyebrow">TEAM FLOW</p><h1>Kanban board</h1><p>Drag cards between columns or use the status control.</p></div><button class="btn primary manager-only" data-open-task type="button">＋ New task</button></div><div class="kanban-board"><section class="kanban" data-status="backlog"><h2>Backlog <span id="count-backlog">0</span></h2><div class="dropzone" id="board-backlog"></div></section><section class="kanban" data-status="todo"><h2>To Do <span id="count-todo">0</span></h2><div class="dropzone" id="board-todo"></div></section><section class="kanban" data-status="progress"><h2>In Progress <span id="count-progress">0</span></h2><div class="dropzone" id="board-progress"></div></section><section class="kanban" data-status="review"><h2>In Review <span id="count-review">0</span></h2><div class="dropzone" id="board-review"></div></section><section class="kanban" data-status="completed"><h2>Completed <span id="count-completed">0</span></h2><div class="dropzone" id="board-completed"></div></section></div></section>
+    <section class="view" id="view-tasks"><div class="page-heading"><div><p class="eyebrow">WORK ITEMS</p><h1>All tasks</h1><p>Search, filter, approve, and edit team tasks.</p></div><button class="btn primary manager-only" data-open-task type="button">＋ New task</button></div><div class="filters"><label class="search"><span>⌕</span><input id="taskSearch" type="search" placeholder="Search tasks, people, projects…"></label><select id="statusFilter"><option value="all">All statuses</option><option value="backlog">Backlog</option><option value="todo">To Do</option><option value="progress">In Progress</option><option value="review">In Review</option><option value="completed">Completed</option></select><select id="priorityFilter"><option value="all">All priorities</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select><select id="assigneeFilter"><option value="all">Everyone</option></select></div><div id="taskList" class="task-list"></div></section>
+    <section class="view" id="view-calendar"><div class="page-heading"><div><p class="eyebrow">SCHEDULE</p><h1>Calendar</h1><p>Monthly view of due dates and overlapping deadlines.</p></div><div><button class="btn quiet" id="prevMonth" type="button">‹</button> <button class="btn quiet" id="nextMonth" type="button">›</button></div></div><div class="panel"><h2 id="calendarTitle"></h2><div id="calendarGrid" class="calendar-grid"></div></div></section>
     <section class="view" id="view-timeline"><div class="page-heading"><div><p class="eyebrow">PLANNING</p><h1>Timeline</h1><p>Start date, deadline, duration, and task dependencies.</p></div></div><div id="timelineGrid" class="panel timeline-grid"></div></section>
-
-    <section class="view" id="view-employees"><div class="page-heading"><div><p class="eyebrow">PEOPLE</p><h1>Employees</h1><p>Availability, workload, and performance.</p></div><button class="btn primary manager-only" id="addEmployeeBtn">＋ Add employee</button></div><div id="employeeGrid" class="employee-grid"></div></section>
-
-    <section class="view" id="view-meetings"><div class="page-heading"><div><p class="eyebrow">COLLABORATION</p><h1>Meetings & action items</h1><p>Capture decisions and follow-up work.</p></div><button class="btn primary manager-only" id="addMeetingBtn">＋ Add meeting</button></div><div id="meetingList"></div></section>
-
-    <section class="view" id="view-reports"><div class="page-heading"><div><p class="eyebrow">INSIGHTS</p><h1>Reports</h1><p>Completion, deadlines, departments, projects, and employee performance.</p></div><button class="btn quiet" id="downloadCsvBtn">Export CSV</button></div><div id="reportGrid" class="report-grid"></div></section>
-
-    <section class="view" id="view-notifications"><div class="page-heading"><div><p class="eyebrow">ACTIVITY</p><h1>Notifications</h1><p>Assignments, approvals, deadlines, and team updates.</p></div><button class="btn quiet" id="clearNotifications">Mark all read</button></div><div id="notificationList" class="panel"></div></section>
+    <section class="view" id="view-employees"><div class="page-heading"><div><p class="eyebrow">PEOPLE</p><h1>Employees</h1><p>Availability, workload, and performance.</p></div><button class="btn primary manager-only" id="addEmployeeBtn" type="button">＋ Add employee</button></div><div id="employeeGrid" class="employee-grid"></div></section>
+    <section class="view" id="view-meetings"><div class="page-heading"><div><p class="eyebrow">COLLABORATION</p><h1>Meetings & action items</h1><p>Capture decisions and follow-up work.</p></div><button class="btn primary manager-only" id="addMeetingBtn" type="button">＋ Add meeting</button></div><div id="meetingList"></div></section>
+    <section class="view" id="view-reports"><div class="page-heading"><div><p class="eyebrow">INSIGHTS</p><h1>Reports</h1><p>Completion, deadlines, departments, projects, and employee performance.</p></div><button class="btn quiet" id="downloadCsvBtn" type="button">Export CSV</button></div><div id="reportGrid" class="report-grid"></div></section>
+    <section class="view" id="view-notifications"><div class="page-heading"><div><p class="eyebrow">ACTIVITY</p><h1>Notifications</h1><p>Assignments, approvals, deadlines, and team updates.</p></div><button class="btn quiet" id="clearNotifications" type="button">Mark all read</button></div><div id="notificationList" class="panel"></div></section>
     <footer>Prototype: browser data only. Connect an authenticated backend before using real employee data.</footer>
   </main>
 </div>
-
 <dialog id="taskDialog" class="dialog"><form id="taskForm" method="dialog"><div class="dialog-head"><div><p class="eyebrow">WORK ITEM</p><h2 id="taskDialogTitle">New task</h2></div><button type="button" class="icon-btn" data-close="taskDialog">×</button></div><input type="hidden" id="taskId"><label>Task name<input id="taskTitle" required maxlength="120"></label><label>Description<textarea id="taskDescription" rows="3" maxlength="1000"></textarea></label><div class="form-grid"><label>Project<select id="taskProject"><option value="">No project</option></select></label><label>Assignee<select id="taskAssignee"><option value="">Unassigned</option></select></label><label>Priority<select id="taskPriority"><option>Medium</option><option>High</option><option>Low</option></select></label><label>Status<select id="taskStatus"><option value="backlog">Backlog</option><option value="todo">To Do</option><option value="progress">In Progress</option><option value="review">In Review</option><option value="completed">Completed</option></select></label><label>Start date<input id="taskStart" type="date"></label><label>Due date<input id="taskDue" type="date"></label><label>Estimated hours<input id="taskEstimate" type="number" min="0" step="0.5"></label><label>Depends on<select id="taskDependency"><option value="">No dependency</option></select></label><label>Recurrence<select id="taskRecurrence"><option value="none">Does not repeat</option><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select></label><label>Category<select id="taskCategory"><option>Work</option><option>Personal</option><option>Study</option><option>Projects</option><option>Others</option></select></label><label class="full">Subtasks<textarea id="taskSubtasks" rows="3" placeholder="One checklist item per line"></textarea></label><label class="full">Attachments<input id="taskAttachments" type="file" multiple></label></div><div class="dialog-actions"><button type="button" class="btn quiet" data-close="taskDialog">Cancel</button><button class="btn primary" type="submit">Save task</button></div></form></dialog>
-
 <dialog id="employeeDialog" class="dialog"><form id="employeeForm" method="dialog"><div class="dialog-head"><h2 id="employeeDialogTitle">Employee</h2><button type="button" class="icon-btn" data-close="employeeDialog">×</button></div><input type="hidden" id="employeeId"><div class="form-grid"><label>Name<input id="employeeName" required></label><label>Email<input id="employeeEmail" type="email" required></label><label>Employee ID<input id="employeeIdCode" required></label><label>Department<input id="employeeDepartment"></label><label>Job title<input id="employeeTitle"></label><label>Team<input id="employeeTeam"></label><label>Role<select id="employeeRole"><option>Employee</option><option>Manager</option><option>Admin</option></select></label><label>Availability<select id="employeeAvailability"><option>Working</option><option>Remote</option><option>On leave</option><option>Unavailable</option></select></label></div><div class="dialog-actions"><button type="button" class="btn quiet" data-close="employeeDialog">Cancel</button><button class="btn primary" type="submit">Save employee</button></div></form></dialog>
-
 <dialog id="projectDialog" class="dialog"><form id="projectForm" method="dialog"><div class="dialog-head"><h2 id="projectDialogTitle">Project</h2><button type="button" class="icon-btn" data-close="projectDialog">×</button></div><input type="hidden" id="projectId"><label>Name<input id="projectName" required></label><label>Description<textarea id="projectDescription" rows="3"></textarea></label><div class="form-grid"><label>Project manager<select id="projectManager"></select></label><label>Status<select id="projectStatus"><option>Active</option><option>Planning</option><option>On hold</option><option>Completed</option></select></label><label>Start date<input id="projectStart" type="date"></label><label>End date<input id="projectEnd" type="date"></label><label>Budget<input id="projectBudget" type="number" min="0"></label></div><div class="dialog-actions"><button type="button" class="btn quiet" data-close="projectDialog">Cancel</button><button class="btn primary" type="submit">Save project</button></div></form></dialog>
-
 <dialog id="meetingDialog" class="dialog"><form id="meetingForm" method="dialog"><div class="dialog-head"><h2>Meeting</h2><button type="button" class="icon-btn" data-close="meetingDialog">×</button></div><div class="form-grid"><label>Title<input id="meetingTitle" required></label><label>Date<input id="meetingDate" type="date" required></label><label class="full">Notes<textarea id="meetingNotes" rows="4"></textarea></label><label class="full">Action items (one per line)<textarea id="meetingActions" rows="4"></textarea></label></div><div class="dialog-actions"><button type="button" class="btn quiet" data-close="meetingDialog">Cancel</button><button class="btn primary" type="submit">Save meeting</button></div></form></dialog>
-
 <dialog id="searchDialog" class="dialog"><div class="dialog-head"><h2>Global search</h2><button type="button" class="icon-btn" data-close="searchDialog">×</button></div><label><input id="globalSearch" type="search" placeholder="Search tasks and employees…"></label><div id="searchResults"></div></dialog>
-
 <div id="toast" class="toast" role="status"></div>
-<script src="app.js?v=7"></script>
-</body></html>
+<script src="app.js?v=8"></script>
+</body>
+</html>
